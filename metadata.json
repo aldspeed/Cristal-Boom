@@ -1,0 +1,6 @@
+{
+  "name": "Lapidário",
+  "description": "Jogo Match-3 artesanal com joias facetadas, combinações especiais, fases com desafios e modo zen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

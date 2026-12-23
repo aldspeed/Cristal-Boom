@@ -1,0 +1,660 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Outfit", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    touch-action: manipulation;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes gem-pop {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  38% {
+    transform: scale(1.22);
+    opacity: 1;
+    filter: brightness(1.45);
+  }
+  100% {
+    transform: scale(0.12);
+    opacity: 0;
+  }
+}
+
+@keyframes gem-spawn {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes gem-drop {
+  0% {
+    transform: translate3d(0, var(--drop-offset, -100%), 0);
+  }
+  72% {
+    transform: translate3d(0, 4%, 0);
+  }
+  88% {
+    transform: translate3d(0, -1.5%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gem-hint {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.11);
+    filter: brightness(1.28) drop-shadow(0 0 10px rgba(244, 211, 114, 0.72));
+  }
+}
+
+@keyframes gem-selected {
+  0%,
+  100% {
+    transform: scale(1.08);
+  }
+  50% {
+    transform: scale(1.13);
+  }
+}
+
+@keyframes prisma-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bomb-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes float-up {
+  0% {
+    transform: translate3d(-50%, 0, 0) scale(0.72);
+    opacity: 0;
+  }
+  18% {
+    transform: translate3d(-50%, -14px, 0) scale(1.12);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-50%, -56px, 0) scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes board-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-3px, 2px, 0);
+  }
+  40% {
+    transform: translate3d(3px, -2px, 0);
+  }
+  60% {
+    transform: translate3d(-2px, -1px, 0);
+  }
+  80% {
+    transform: translate3d(2px, 1px, 0);
+  }
+}
+
+@keyframes invalid-wiggle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  75% {
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+@keyframes star-pop {
+  0% {
+    transform: scale(0.4) rotate(-25deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes banner-in {
+  0% {
+    transform: translate3d(-50%, -10px, 0) scale(0.9);
+    opacity: 0;
+  }
+  20% {
+    transform: translate3d(-50%, 0, 0) scale(1.03);
+    opacity: 1;
+  }
+  80% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-50%, -8px, 0) scale(0.96);
+    opacity: 0;
+  }
+}
+
+.anim-gem-pop {
+  animation: gem-pop 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-gem-spawn {
+  animation: gem-spawn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-gem-drop {
+  animation: gem-drop var(--drop-duration, 280ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-gem-hint {
+  animation: gem-hint 1.25s ease-in-out infinite;
+}
+
+.anim-gem-selected {
+  animation: gem-selected 0.9s ease-in-out infinite;
+}
+
+.anim-prisma-spin {
+  animation: prisma-spin 11s linear infinite;
+}
+
+.anim-bomb-pulse {
+  animation: bomb-pulse 1.4s ease-in-out infinite;
+}
+
+.anim-float-up {
+  animation: float-up 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-board-shake {
+  animation: board-shake 220ms ease-out;
+}
+
+.anim-invalid-wiggle {
+  animation: invalid-wiggle 240ms ease-in-out;
+}
+
+.anim-star-pop {
+  animation: star-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-banner-in {
+  animation: banner-in 1250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Joyful storybook gold-trimmed crystal board & glossy frosted surfaces */
+.lapidary-frame {
+  background: linear-gradient(155deg, rgba(255, 248, 214, 0.94) 0%, rgba(251, 191, 36, 0.92) 45%, rgba(217, 119, 6, 0.92) 100%);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.34),
+    0 0 0 3px rgba(255, 255, 255, 0.72),
+    0 0 36px rgba(253, 224, 71, 0.38),
+    inset 0 2px 4px rgba(255, 255, 255, 0.85),
+    inset 0 -3px 8px rgba(146, 64, 14, 0.45);
+}
+
+.lapidary-well {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(30, 58, 95, 0.82) 0%, rgba(15, 23, 52, 0.92) 100%);
+  box-shadow:
+    inset 0 4px 16px rgba(2, 6, 23, 0.65),
+    inset 0 0 0 2px rgba(254, 240, 138, 0.45);
+}
+
+.gem-cell-even {
+  background-color: rgba(255, 255, 255, 0.11);
+}
+
+.gem-cell-odd {
+  background-color: rgba(125, 211, 252, 0.045);
+}
+
+.game-panel {
+  background: linear-gradient(165deg, rgba(24, 38, 66, 0.82) 0%, rgba(18, 29, 54, 0.88) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.32),
+    0 0 0 1px rgba(253, 224, 71, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.brass-btn {
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 45%, #f59e0b 100%);
+  color: #3b1d04;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 6px 18px rgba(245, 158, 11, 0.45),
+    inset 0 2px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 3px rgba(180, 83, 9, 0.35);
+}
+
+.brass-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fef9c3 0%, #fde047 45%, #fbbf24 100%);
+}
+
+.brass-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+@keyframes gem-glint {
+  0%,
+  72%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.75) rotate(0deg);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1.22) rotate(18deg);
+  }
+}
+
+.anim-gem-glint {
+  animation: gem-glint 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes world-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes world-drift-x {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(28px, -10px, 0);
+  }
+}
+
+@keyframes world-butterfly {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(-6deg);
+  }
+  25% {
+    transform: translate3d(26px, -18px, 0) scale(0.92, 1.05) rotate(8deg);
+  }
+  50% {
+    transform: translate3d(52px, 4px, 0) scale(1) rotate(-4deg);
+  }
+  75% {
+    transform: translate3d(24px, 22px, 0) scale(0.92, 1.05) rotate(10deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(-6deg);
+  }
+}
+
+@keyframes world-wing-flap {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.38);
+  }
+}
+
+@keyframes world-rise {
+  0% {
+    transform: translate3d(0, 26px, 0) scale(0.85);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(14px, -95px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes world-twinkle {
+  0%,
+  100% {
+    transform: scale(0.65);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.95;
+  }
+}
+
+@keyframes world-node-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(254, 240, 138, 0.55),
+      0 0 24px rgba(244, 211, 114, 0.65),
+      0 8px 18px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 0 11px rgba(254, 240, 138, 0),
+      0 0 32px rgba(254, 240, 138, 0.85),
+      0 8px 18px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@keyframes world-bird-glide {
+  0% {
+    transform: translate3d(-40px, 0, 0) scale(0.95);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(260px, -28px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes char-blink {
+  0%,
+  44%,
+  48%,
+  100% {
+    transform: scaleY(1);
+  }
+  46% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes char-tail {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes world-balloon-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(14px, -24px, 0) rotate(3deg);
+  }
+}
+
+@keyframes world-cloud-pass {
+  0% {
+    transform: translate3d(-160px, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.78;
+  }
+  88% {
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(760px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes world-petal-fall {
+  0% {
+    transform: translate3d(0, -30px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(42px, 180px, 0) rotate(180deg);
+  }
+  88% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-18px, 380px, 0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes world-shoot-star {
+  0%,
+  72% {
+    transform: translate3d(0, 0, 0) rotate(-30deg) scaleX(0.4);
+    opacity: 0;
+  }
+  78% {
+    opacity: 0.95;
+    transform: translate3d(30px, 20px, 0) rotate(-30deg) scaleX(1.1);
+  }
+  92% {
+    transform: translate3d(170px, 102px, 0) rotate(-30deg) scaleX(0.6);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes world-sunbeam {
+  0%,
+  100% {
+    opacity: 0.16;
+    transform: rotate(-18deg) scaleY(1);
+  }
+  50% {
+    opacity: 0.34;
+    transform: rotate(-13deg) scaleY(1.06);
+  }
+}
+
+.anim-world-bob {
+  animation: world-bob 2.5s ease-in-out infinite;
+}
+
+.anim-char-blink {
+  animation: char-blink 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-char-tail {
+  animation: char-tail 2.1s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 18% 82%;
+}
+
+.anim-world-drift {
+  animation: world-drift-x 7s ease-in-out infinite;
+}
+
+.anim-world-butterfly {
+  animation: world-butterfly 7.2s ease-in-out infinite;
+}
+
+.anim-world-flap {
+  animation: world-wing-flap 0.24s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.anim-world-rise {
+  animation: world-rise 6s ease-in-out infinite;
+}
+
+.anim-world-twinkle {
+  animation: world-twinkle 2.4s ease-in-out infinite;
+}
+
+.anim-world-node-pulse {
+  animation: world-node-pulse 2s ease-in-out infinite;
+}
+
+.anim-world-bird {
+  animation: world-bird-glide 10s linear infinite;
+}
+
+.anim-world-balloon {
+  animation: world-balloon-float 8s ease-in-out infinite;
+}
+
+.anim-world-cloud {
+  animation: world-cloud-pass 26s linear infinite;
+}
+
+.anim-world-petal {
+  animation: world-petal-fall 9s ease-in-out infinite;
+}
+
+.anim-world-shoot {
+  animation: world-shoot-star 6.8s ease-out infinite;
+}
+
+.anim-world-sunbeam {
+  animation: world-sunbeam 5.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+@keyframes rotate-phone {
+  0%,
+  100% {
+    transform: rotate(-90deg);
+  }
+  45%,
+  65% {
+    transform: rotate(0deg);
+  }
+}
+
+.anim-rotate-phone {
+  animation: rotate-phone 2.2s ease-in-out infinite;
+}
+
+.portrait-lock-overlay {
+  display: none;
+}
+
+@media (orientation: landscape) and (pointer: coarse),
+  (orientation: landscape) and (max-height: 520px) {
+  .portrait-lock-overlay {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-gem-pop,
+  .anim-gem-spawn,
+  .anim-gem-drop,
+  .anim-gem-hint,
+  .anim-gem-selected,
+  .anim-prisma-spin,
+  .anim-bomb-pulse,
+  .anim-float-up,
+  .anim-board-shake,
+  .anim-invalid-wiggle,
+  .anim-star-pop,
+  .anim-banner-in,
+  .anim-world-bob,
+  .anim-char-blink,
+  .anim-char-tail,
+  .anim-world-drift,
+  .anim-world-butterfly,
+  .anim-world-flap,
+  .anim-world-rise,
+  .anim-world-twinkle,
+  .anim-world-node-pulse,
+  .anim-world-bird,
+  .anim-world-balloon,
+  .anim-world-cloud,
+  .anim-world-petal,
+  .anim-world-shoot,
+  .anim-world-sunbeam,
+  .anim-gem-glint,
+  .anim-rotate-phone {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

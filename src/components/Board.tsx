@@ -1,0 +1,321 @@
+import { CSSProperties, PointerEvent as ReactPointerEvent, useRef } from 'react';
+import {
+  BOARD_SIZE,
+  Board,
+  CellCoord,
+  FloatingText,
+  MoveHint,
+} from '../game/types';
+import { EffectsCanvas, EffectsCanvasHandle } from './EffectsCanvas';
+import { GemIcon } from './GemIcon';
+
+interface BoardProps {
+  board: Board;
+  selected: CellCoord | null;
+  hint: MoveHint | null;
+  clearingKeys: Set<string>;
+  swapAnim: {
+    from: CellCoord;
+    to: CellCoord;
+    invalid: boolean;
+  } | null;
+  floatingTexts: FloatingText[];
+  bannerText: string | null;
+  bombDropCoord?: CellCoord | null;
+  hammerActive: boolean;
+  handActive?: boolean;
+  isBusy: boolean;
+  shake: boolean;
+  effectsRef: React.RefObject<EffectsCanvasHandle | null>;
+  onCellTap: (coord: CellCoord) => void;
+  onSwipe: (from: CellCoord, to: CellCoord) => void;
+}
+
+function keyOf(r: number, c: number): string {
+  return `${r},${c}`;
+}
+
+export function GameBoard({
+  board,
+  selected,
+  hint,
+  clearingKeys,
+  swapAnim,
+  floatingTexts,
+  bannerText,
+  bombDropCoord = null,
+  hammerActive,
+  handActive = false,
+  isBusy,
+  shake,
+  effectsRef,
+  onCellTap,
+  onSwipe,
+}: BoardProps) {
+  const dragStartRef = useRef<{
+    coord: CellCoord;
+    x: number;
+    y: number;
+    triggered: boolean;
+  } | null>(null);
+
+  const handlePointerDown = (
+    e: ReactPointerEvent<HTMLButtonElement>,
+    coord: CellCoord,
+  ) => {
+    if (isBusy) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragStartRef.current = {
+      coord,
+      x: e.clientX,
+      y: e.clientY,
+      triggered: false,
+    };
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const start = dragStartRef.current;
+    if (!start || start.triggered || isBusy || hammerActive) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    const threshold = 22;
+
+    if (Math.abs(dx) >= threshold || Math.abs(dy) >= threshold) {
+      start.triggered = true;
+      let targetRow = start.coord.row;
+      let targetCol = start.coord.col;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        targetCol += dx > 0 ? 1 : -1;
+      } else {
+        targetRow += dy > 0 ? 1 : -1;
+      }
+      if (
+        targetRow >= 0 &&
+        targetRow < BOARD_SIZE &&
+        targetCol >= 0 &&
+        targetCol < BOARD_SIZE
+      ) {
+        onSwipe(start.coord, { row: targetRow, col: targetCol });
+      }
+    }
+  };
+
+  const handlePointerUp = (coord: CellCoord) => {
+    const start = dragStartRef.current;
+    dragStartRef.current = null;
+    if (!start || start.triggered || isBusy) return;
+    onCellTap(coord);
+  };
+
+  const isSwapTarget = (r: number, c: number) => {
+    if (!swapAnim) return null;
+    if (swapAnim.from.row === r && swapAnim.from.col === c) {
+      return {
+        dx: (swapAnim.to.col - swapAnim.from.col) * 100,
+        dy: (swapAnim.to.row - swapAnim.from.row) * 100,
+      };
+    }
+    if (swapAnim.to.row === r && swapAnim.to.col === c) {
+      return {
+        dx: (swapAnim.from.col - swapAnim.to.col) * 100,
+        dy: (swapAnim.from.row - swapAnim.to.row) * 100,
+      };
+    }
+    return null;
+  };
+
+  const isHintCell = (r: number, c: number) => {
+    if (!hint) return false;
+    return (
+      (hint.from.row === r && hint.from.col === c) ||
+      (hint.to.row === r && hint.to.col === c)
+    );
+  };
+
+  return (
+    <div
+      className={`lapidary-frame relative w-full max-w-[min(96vw,74dvh,620px)] aspect-square rounded-[24px] p-1.5 sm:p-3 ${
+        shake ? 'anim-board-shake' : ''
+      }`}
+    >
+      {/* Gleaming pearl-gold corner jewels */}
+      <span className="pointer-events-none absolute left-2 top-2 h-2.5 w-2.5 rounded-full border border-white/90 bg-gradient-to-br from-[#FFFFFF] to-[#FACC15] shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
+      <span className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 rounded-full border border-white/90 bg-gradient-to-br from-[#FFFFFF] to-[#FACC15] shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
+      <span className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 rounded-full border border-white/90 bg-gradient-to-br from-[#FFFFFF] to-[#FACC15] shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
+      <span className="pointer-events-none absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full border border-white/90 bg-gradient-to-br from-[#FFFFFF] to-[#FACC15] shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
+
+      <div
+        className={`lapidary-well relative grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[16px] p-1 ${
+          hammerActive
+            ? 'cursor-crosshair ring-2 ring-[#FDE047]'
+            : handActive
+              ? 'cursor-grab ring-2 ring-[#6EE7B7]'
+              : ''
+        }`}
+        role="grid"
+        aria-label="Tabuleiro de joias 8 por 8"
+      >
+        {board.map((row, r) =>
+          row.map((cell, c) => {
+            const tile = cell.tile;
+            const k = keyOf(r, c);
+            const isSelected =
+              selected?.row === r && selected?.col === c;
+            const isClearing = clearingKeys.has(k);
+            const isHint = !isSelected && !isClearing && isHintCell(r, c);
+            const swapDelta = isSwapTarget(r, c);
+            const isEven = (r + c) % 2 === 0;
+
+            const wrapperStyle: CSSProperties & {
+              '--drop-offset'?: string;
+              '--drop-duration'?: string;
+            } = {};
+            if (swapDelta) {
+              wrapperStyle.transform = `translate3d(${swapDelta.dx}%, ${swapDelta.dy}%, 0)`;
+              wrapperStyle.transition = swapAnim?.invalid
+                ? 'transform 160ms cubic-bezier(0.36, 0.07, 0.19, 0.97)'
+                : 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1)';
+              wrapperStyle.zIndex = 20;
+            } else if (tile && tile.dropRows > 0) {
+              wrapperStyle['--drop-offset'] = `-${tile.dropRows * 100}%`;
+              wrapperStyle['--drop-duration'] = `${Math.min(
+                360,
+                190 + tile.dropRows * 38,
+              )}ms`;
+            }
+
+            return (
+              <button
+                key={k}
+                type="button"
+                role="gridcell"
+                aria-label={
+                  tile
+                    ? `${tile.color}${
+                        tile.special !== 'none' ? ` especial` : ''
+                      }, linha ${r + 1}, coluna ${c + 1}`
+                    : `Célula vazia, linha ${r + 1}, coluna ${c + 1}`
+                }
+                aria-selected={isSelected}
+                onPointerDown={(e) => handlePointerDown(e, { row: r, col: c })}
+                onPointerMove={handlePointerMove}
+                onPointerUp={() => handlePointerUp({ row: r, col: c })}
+                onPointerCancel={() => {
+                  dragStartRef.current = null;
+                }}
+                className={`relative flex items-center justify-center rounded-[9px] transition-colors duration-150 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
+                  isEven ? 'gem-cell-even' : 'gem-cell-odd'
+                } ${
+                  isSelected
+                    ? handActive
+                      ? 'bg-[#34D399]/35 ring-2 ring-inset ring-[#A7F3D0]'
+                      : 'bg-[#FDE047]/32 ring-2 ring-inset ring-[#FEF9C3]'
+                    : hammerActive
+                      ? 'hover:bg-[#FACC15]/28 hover:ring-1 hover:ring-inset hover:ring-[#FEF08A]'
+                      : handActive
+                        ? 'hover:bg-[#34D399]/24 hover:ring-1 hover:ring-inset hover:ring-[#A7F3D0]'
+                        : 'hover:bg-white/[0.12]'
+                }`}
+              >
+                {/* Sparkling crystal frost layer */}
+                {cell.ice > 0 && (
+                  <span
+                    className={`pointer-events-none absolute inset-[2px] rounded-[8px] border-2 transition-all duration-200 ${
+                      cell.ice >= 2
+                        ? 'border-white/95 bg-gradient-to-br from-[#FFFFFF]/70 via-[#7DD3FC]/48 to-[#0EA5E9]/55 shadow-[inset_0_2px_6px_rgba(255,255,255,0.85)]'
+                        : 'border-[#BAE6FD]/85 bg-gradient-to-br from-[#E0F2FE]/42 via-[#38BDF8]/26 to-[#0284C7]/28 shadow-[inset_0_1px_3px_rgba(255,255,255,0.65)]'
+                    }`}
+                  >
+                    {cell.ice >= 2 && (
+                      <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_6px_#FFFFFF]" />
+                    )}
+                  </span>
+                )}
+
+                {/* Hint shimmering frame */}
+                {isHint && (
+                  <span className="pointer-events-none absolute inset-[2px] rounded-[8px] ring-2 ring-inset ring-[#FEF08A]/90 shadow-[0_0_12px_rgba(254,240,138,0.6)]" />
+                )}
+
+                {tile && (
+                  <span
+                    key={tile.id}
+                    style={wrapperStyle}
+                    className={`relative z-10 flex h-[88%] w-[88%] items-center justify-center ${
+                      isClearing
+                        ? 'anim-gem-pop'
+                        : !swapDelta && tile.dropRows > 0
+                          ? 'anim-gem-drop'
+                          : !swapDelta && tile.justCreated
+                            ? 'anim-gem-spawn'
+                            : isSelected
+                              ? 'anim-gem-selected'
+                              : isHint
+                                ? 'anim-gem-hint'
+                                : ''
+                    } ${swapAnim?.invalid && swapDelta ? 'anim-invalid-wiggle' : ''}`}
+                  >
+                    <GemIcon
+                      color={tile.color}
+                      special={tile.special}
+                      className="h-full w-full drop-shadow-[0_5px_6px_rgba(0,0,0,0.68)]"
+                    />
+                  </span>
+                )}
+              </button>
+            );
+          }),
+        )}
+
+        {/* Canvas particles, beams, shockwaves, and lightning */}
+        <EffectsCanvas ref={effectsRef} />
+
+        {/* Random Bomb drop landing marker */}
+        {bombDropCoord && (
+          <div
+            style={{
+              left: `${((bombDropCoord.col + 0.5) / BOARD_SIZE) * 100}%`,
+              top: `${((bombDropCoord.row + 0.5) / BOARD_SIZE) * 100}%`,
+            }}
+            className="pointer-events-none absolute z-40 -translate-x-1/2 -translate-y-1/2"
+          >
+            <div className="anim-star-pop flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#FEF08A] bg-[#F59E0B]/35 shadow-[0_0_28px_rgba(251,191,36,0.9)]">
+              <div className="h-6 w-6 rounded-full bg-gradient-to-br from-[#FEF08A] via-[#F97316] to-[#9A3412] ring-2 ring-white/80" />
+            </div>
+          </div>
+        )}
+
+        {/* Floating score popups */}
+        <div className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
+          {floatingTexts.map((ft) => (
+            <div
+              key={ft.id}
+              style={{
+                left: `${((ft.col + 0.5) / BOARD_SIZE) * 100}%`,
+                top: `${((ft.row + 0.5) / BOARD_SIZE) * 100}%`,
+                color: ft.color ?? '#FEF3C7',
+              }}
+              className={`anim-float-up absolute whitespace-nowrap font-bold tracking-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] ${
+                ft.sub
+                  ? 'text-xs sm:text-sm'
+                  : 'font-mono-num text-sm sm:text-base'
+              }`}
+            >
+              {ft.text}
+            </div>
+          ))}
+        </div>
+
+        {/* Transient event banner (special combo / reshuffle) */}
+        {bannerText && (
+          <div className="anim-banner-in pointer-events-none absolute left-1/2 top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-[18px] border-2 border-[#FFFFFF] bg-gradient-to-b from-[#FEF08A] via-[#FACC15] to-[#F59E0B] px-6 py-2.5 text-center shadow-[0_14px_34px_rgba(0,0,0,0.42),0_0_30px_rgba(253,224,71,0.75)]">
+            <span className="font-display text-lg font-semibold text-[#3B1D04] sm:text-2xl">
+              {bannerText}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

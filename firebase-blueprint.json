@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Private saved game progression and bonus inventory for an authenticated player.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "highScore": {
+          "type": "number",
+          "description": "Best single-level score recorded."
+        },
+        "maxUnlockedLevel": {
+          "type": "number",
+          "description": "Highest unlocked stage number."
+        },
+        "totalStars": {
+          "type": "number",
+          "description": "Total stars earned across all stages."
+        },
+        "levelStars": {
+          "type": "object",
+          "description": "Map of stage numbers to best star count (1-3)."
+        },
+        "claimedMilestones": {
+          "type": "array",
+          "description": "List of claimed 20-level milestone reward numbers."
+        },
+        "inventory": {
+          "type": "object",
+          "description": "Counts of the 7 bonus resources."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google", "facebook"],
+          "description": "Sign-in provider used by the player."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last save."
+        }
+      },
+      "required": [
+        "uid",
+        "highScore",
+        "maxUnlockedLevel",
+        "totalStars",
+        "levelStars",
+        "claimedMilestones",
+        "inventory",
+        "provider",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public ranking entry containing non-PII player display data.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google", "facebook"]
+        },
+        "highScore": {
+          "type": "number"
+        },
+        "maxUnlockedLevel": {
+          "type": "number"
+        },
+        "totalStars": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "provider",
+        "highScore",
+        "maxUnlockedLevel",
+        "totalStars",
+        "updatedAt"
+      ]
+    },
+    "FriendLink": {
+      "title": "FriendLink",
+      "description": "Directional link representing a player added to the owner's friends ranking.",
+      "type": "object",
+      "properties": {
+        "friendUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["friendUid", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Owner-only saved progression and bonus resource inventory."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendLink" },
+      "description": "Owner-only friend connections for the friends leaderboard tab."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII ranking entries ordered by progress, stars, and high score."
+    }
+  }
+}

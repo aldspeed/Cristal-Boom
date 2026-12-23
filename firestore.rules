@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidProvider(p) {
+      return p is string && (p == 'google' || p == 'facebook');
+    }
+
+    function isValidInventory(inv) {
+      return inv is map
+        && inv.keys().hasAll(['hand', 'bomb', 'hammer', 'prism', 'extraMoves', 'shuffle', 'hint'])
+        && inv.keys().hasOnly(['hand', 'bomb', 'hammer', 'prism', 'extraMoves', 'shuffle', 'hint'])
+        && inv.hand is int && inv.hand >= 0 && inv.hand <= 9999
+        && inv.bomb is int && inv.bomb >= 0 && inv.bomb <= 9999
+        && inv.hammer is int && inv.hammer >= 0 && inv.hammer <= 9999
+        && inv.prism is int && inv.prism >= 0 && inv.prism <= 9999
+        && inv.extraMoves is int && inv.extraMoves >= 0 && inv.extraMoves <= 9999
+        && inv.shuffle is int && inv.shuffle >= 0 && inv.shuffle <= 9999
+        && inv.hint is int && inv.hint >= 0 && inv.hint <= 9999;
+    }
+
+    function isValidClaimedMilestones(listData) {
+      return listData is list
+        && listData.size() <= 200
+        && (listData.size() == 0 || listData[0] is int);
+    }
+
+    function isValidUserProgress(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'highScore',
+          'maxUnlockedLevel',
+          'totalStars',
+          'levelStars',
+          'claimedMilestones',
+          'inventory',
+          'provider',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'highScore',
+          'maxUnlockedLevel',
+          'totalStars',
+          'levelStars',
+          'claimedMilestones',
+          'inventory',
+          'provider',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.highScore is int && data.highScore >= 0 && data.highScore <= 100000000
+        && data.maxUnlockedLevel is int && data.maxUnlockedLevel >= 1 && data.maxUnlockedLevel <= 5000
+        && data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 15000
+        && data.levelStars is map && data.levelStars.size() <= 2000
+        && isValidClaimedMilestones(data.claimedMilestones)
+        && isValidInventory(data.inventory)
+        && isValidProvider(data.provider)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'photoURL',
+          'provider',
+          'highScore',
+          'maxUnlockedLevel',
+          'totalStars',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'photoURL',
+          'provider',
+          'highScore',
+          'maxUnlockedLevel',
+          'totalStars',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && isValidProvider(data.provider)
+        && data.highScore is int && data.highScore >= 0 && data.highScore <= 100000000
+        && data.maxUnlockedLevel is int && data.maxUnlockedLevel >= 1 && data.maxUnlockedLevel <= 5000
+        && data.totalStars is int && data.totalStars >= 0 && data.totalStars <= 15000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidFriendLink(data, friendUid) {
+      return data.keys().hasAll(['friendUid', 'addedAt'])
+        && data.keys().hasOnly(['friendUid', 'addedAt'])
+        && data.friendUid is string
+        && data.friendUid == friendUid
+        && isValidId(data.friendUid)
+        && data.addedAt == request.time;
+    }
+
+    // Owner-only private game progress
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProgress(incoming(), userId);
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProgress(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'highScore',
+          'maxUnlockedLevel',
+          'totalStars',
+          'levelStars',
+          'claimedMilestones',
+          'inventory',
+          'provider',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Owner-only friends subcollection (requires existing public leaderboard profile)
+      match /friends/{friendUid} {
+        allow get: if isValidId(userId) && isValidId(friendUid) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(friendUid)
+          && isOwner(userId)
+          && friendUid != request.auth.uid
+          && isValidFriendLink(incoming(), friendUid)
+          && exists(/databases/$(database)/documents/leaderboard/$(friendUid));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(friendUid) && isOwner(userId);
+      }
+    }
+
+    // Public non-PII leaderboard entries
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.uid is string;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId);
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'provider',
+          'highScore',
+          'maxUnlockedLevel',
+          'totalStars',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
