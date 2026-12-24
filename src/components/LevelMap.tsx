@@ -176,7 +176,7 @@ const WorldSection = memo(function WorldSection({
       {/* Embedded storybook wooden signpost right inside the world scenery */}
       <div className="pointer-events-none absolute left-1/2 top-12 z-20 -translate-x-1/2 text-center">
         <div
-          className={`inline-flex flex-col items-center rounded-[18px] border-2 border-[#FEF08A]/90 px-5 py-2 shadow-[0_10px_24px_rgba(0,0,0,0.28)] backdrop-blur-sm ${world.badgeBg}`}
+          className={`inline-flex flex-col items-center rounded-[18px] border-2 border-[#FEF08A]/90 px-5 py-2 shadow-[0_10px_24px_rgba(0,0,0,0.28)] ${world.badgeBg}`}
         >
           <span className="font-display text-base sm:text-lg font-semibold leading-tight text-[#FFFBEB] whitespace-nowrap">
             {world.name}
@@ -465,7 +465,7 @@ const WorldSection = memo(function WorldSection({
                 <span
                   className={`${
                     isMascotSpot ? 'mt-4' : 'mt-1'
-                  } relative z-20 flex items-center gap-0.5 rounded-full bg-black/45 px-1.5 py-0.5 backdrop-blur-sm`}
+                  } relative z-20 flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5`}
                 >
                   {[1, 2, 3].map((s) => (
                     <Star
@@ -522,6 +522,7 @@ export function LevelMap({
   });
   const suppressClickRef = useRef(false);
   const inertiaRafRef = useRef<number | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
 
   const initialGroup = useMemo(() => {
     const g = Math.max(0, Math.min(TOTAL_GROUPS - 1, groupIndex));
@@ -614,8 +615,22 @@ export function LevelMap({
     syncVisibleWorlds();
   }, [progress.maxUnlockedLevel, syncVisibleWorlds]);
 
+  const handleScroll = useCallback(() => {
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      syncVisibleWorlds();
+    });
+  }, [syncVisibleWorlds]);
+
   useEffect(() => {
-    return () => stopInertia();
+    return () => {
+      stopInertia();
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+    };
   }, [stopInertia]);
 
   const handlePointerDown = useCallback(
@@ -740,7 +755,7 @@ export function LevelMap({
       {/* Continuous full-bleed ascending drag-to-scroll world (1 → 1000, zero borders!) */}
       <div
         ref={scrollRef}
-        onScroll={syncVisibleWorlds}
+        onScroll={handleScroll}
         onWheel={stopInertia}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}

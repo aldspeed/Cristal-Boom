@@ -165,7 +165,7 @@ export function GameBoard({
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"
-        className={`pointer-events-none absolute -left-2 -top-2 z-20 h-6 w-6 drop-shadow-[0_2px_6px_rgba(244,114,182,0.85)] ${
+        className={`pointer-events-none absolute -left-2 -top-2 z-20 h-6 w-6 ${
           effectsEnabled ? 'anim-board-sparkle' : ''
         }`}
       >
@@ -180,7 +180,7 @@ export function GameBoard({
         viewBox="0 0 24 24"
         aria-hidden="true"
         style={{ animationDelay: '0.8s' }}
-        className={`pointer-events-none absolute -right-2 -top-2 z-20 hidden lg:block h-6 w-6 drop-shadow-[0_2px_6px_rgba(56,189,248,0.85)] ${
+        className={`pointer-events-none absolute -right-2 -top-2 z-20 hidden lg:block h-6 w-6 ${
           effectsEnabled ? 'anim-board-sparkle' : ''
         }`}
       >
@@ -195,7 +195,7 @@ export function GameBoard({
         viewBox="0 0 24 24"
         aria-hidden="true"
         style={{ animationDelay: '1.4s' }}
-        className={`pointer-events-none absolute -bottom-2 -left-2 z-20 h-5 w-5 drop-shadow-[0_2px_6px_rgba(74,222,128,0.85)] ${
+        className={`pointer-events-none absolute -bottom-2 -left-2 z-20 h-5 w-5 ${
           effectsEnabled ? 'anim-board-sparkle' : ''
         }`}
       >
@@ -210,7 +210,7 @@ export function GameBoard({
         viewBox="0 0 24 24"
         aria-hidden="true"
         style={{ animationDelay: '0.4s' }}
-        className={`pointer-events-none absolute -bottom-2 -right-2 z-20 h-6 w-6 drop-shadow-[0_2px_6px_rgba(244,114,182,0.85)] ${
+        className={`pointer-events-none absolute -bottom-2 -right-2 z-20 h-6 w-6 ${
           effectsEnabled ? 'anim-board-sparkle' : ''
         }`}
       >
@@ -223,6 +223,7 @@ export function GameBoard({
       </svg>
 
       <div
+        style={{ contain: 'layout paint' }}
         className={`lapidary-well relative grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[18px] p-1 sm:p-1.5 gap-[2px] ${
           hammerActive
             ? 'cursor-crosshair ring-2 ring-[#FDE047]'
@@ -252,7 +253,8 @@ export function GameBoard({
               tile.dropRows === 0 &&
               !tile.justCreated &&
               !isSelected &&
-              !isHint;
+              !isHint &&
+              (r * 5 + c * 3) % 6 === 0;
 
             const wrapperStyle: CSSProperties & {
               '--drop-offset'?: string;
@@ -293,7 +295,7 @@ export function GameBoard({
                 onPointerCancel={() => {
                   dragStartRef.current = null;
                 }}
-                className={`relative flex items-center justify-center rounded-[11px] transition-all duration-150 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
+                className={`relative flex items-center justify-center rounded-[11px] transition-colors duration-150 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
                   isEven ? 'gem-cell-even' : 'gem-cell-odd'
                 } ${
                   isSelected
@@ -310,7 +312,7 @@ export function GameBoard({
                 {/* Sparkling crystal frost layer */}
                 {cell.ice > 0 && (
                   <span
-                    className={`pointer-events-none absolute inset-[2px] rounded-[8px] border-2 transition-all duration-200 ${
+                    className={`pointer-events-none absolute inset-[2px] rounded-[8px] border-2 transition-opacity duration-200 ${
                       cell.ice >= 2
                         ? 'border-white/95 bg-gradient-to-br from-[#FFFFFF]/70 via-[#7DD3FC]/48 to-[#0EA5E9]/55 shadow-[inset_0_2px_6px_rgba(255,255,255,0.85)]'
                         : 'border-[#BAE6FD]/85 bg-gradient-to-br from-[#E0F2FE]/42 via-[#38BDF8]/26 to-[#0284C7]/28 shadow-[inset_0_1px_3px_rgba(255,255,255,0.65)]'
@@ -333,18 +335,20 @@ export function GameBoard({
                     style={wrapperStyle}
                     className={`relative z-10 flex h-[88%] w-[88%] items-center justify-center ${
                       isClearing
-                        ? 'anim-gem-pop'
-                        : !swapDelta && tile.dropRows > 0
-                          ? 'anim-gem-drop'
-                          : !swapDelta && tile.justCreated
-                            ? 'anim-gem-spawn'
-                            : isSelected
-                              ? 'anim-gem-selected'
-                              : isHint
-                                ? 'anim-gem-hint'
-                                : isIdleShimmer
-                                  ? 'anim-gem-idle-shimmer'
-                                  : ''
+                        ? 'anim-gem-pop will-change-transform'
+                        : swapDelta
+                          ? 'will-change-transform'
+                          : tile.dropRows > 0
+                            ? 'anim-gem-drop will-change-transform'
+                            : tile.justCreated
+                              ? 'anim-gem-spawn'
+                              : isSelected
+                                ? 'anim-gem-selected'
+                                : isHint
+                                  ? 'anim-gem-hint'
+                                  : isIdleShimmer
+                                    ? 'anim-gem-idle-shimmer'
+                                    : ''
                     } ${swapAnim?.invalid && swapDelta ? 'anim-invalid-wiggle' : ''}`}
                   >
                     <GemIcon
@@ -352,7 +356,7 @@ export function GameBoard({
                       special={tile.special}
                       glitterSeed={r * 8 + c}
                       animated={effectsEnabled}
-                      className="h-full w-full drop-shadow-[0_5px_6px_rgba(0,0,0,0.68)]"
+                      className="h-full w-full"
                     />
                   </span>
                 )}

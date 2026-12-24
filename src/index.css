@@ -38,7 +38,6 @@
   38% {
     transform: scale(1.22);
     opacity: 1;
-    filter: brightness(1.45);
   }
   100% {
     transform: scale(0.12);
@@ -80,11 +79,9 @@
   0%,
   100% {
     transform: scale(1);
-    filter: brightness(1);
   }
   50% {
     transform: scale(1.11);
-    filter: brightness(1.28) drop-shadow(0 0 10px rgba(244, 211, 114, 0.72));
   }
 }
 
@@ -250,16 +247,6 @@
 }
 
 /* Joyful rainbow-sky candy crystal board & glossy frosted storybook surfaces */
-@keyframes board-rainbow-shift {
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
 @keyframes candy-sheen {
   0%,
   100% {
@@ -281,28 +268,24 @@
   background: linear-gradient(
     130deg,
     #f472b6 0%,
-    #fde047 22%,
-    #4ade80 44%,
-    #38bdf8 66%,
-    #a78bfa 84%,
-    #f472b6 100%
+    #fde047 24%,
+    #4ade80 48%,
+    #38bdf8 74%,
+    #a78bfa 100%
   );
-  background-size: 260% 260%;
-  animation: board-rainbow-shift 9s ease-in-out infinite;
   border: 3px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 18px 46px rgba(14, 116, 144, 0.42),
+    0 16px 38px rgba(14, 116, 144, 0.4),
     0 6px 0 rgba(59, 130, 246, 0.42),
-    0 0 34px rgba(125, 211, 252, 0.5),
     inset 0 3px 6px rgba(255, 255, 255, 0.9),
     inset 0 -4px 10px rgba(76, 29, 149, 0.34);
 }
 
 .lapidary-frame-combo {
   box-shadow:
-    0 18px 46px rgba(244, 114, 182, 0.5),
+    0 16px 40px rgba(244, 114, 182, 0.48),
     0 6px 0 rgba(217, 70, 239, 0.48),
-    0 0 42px rgba(253, 224, 71, 0.78),
+    0 0 30px rgba(253, 224, 71, 0.72),
     inset 0 3px 8px rgba(255, 255, 255, 0.96),
     inset 0 -4px 10px rgba(126, 34, 206, 0.36);
 }
@@ -475,6 +458,7 @@
 
 .anim-board-sheen {
   animation: board-sheen-sweep 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 @keyframes world-bob {
@@ -557,16 +541,10 @@
 @keyframes world-node-pulse {
   0%,
   100% {
-    box-shadow:
-      0 0 0 0 rgba(254, 240, 138, 0.55),
-      0 0 24px rgba(244, 211, 114, 0.65),
-      0 8px 18px rgba(0, 0, 0, 0.45);
+    transform: scale(1);
   }
   50% {
-    box-shadow:
-      0 0 0 11px rgba(254, 240, 138, 0),
-      0 0 32px rgba(254, 240, 138, 0.85),
-      0 8px 18px rgba(0, 0, 0, 0.45);
+    transform: scale(1.06);
   }
 }
 
@@ -709,6 +687,7 @@
 
 .anim-world-butterfly {
   animation: world-butterfly 7.2s ease-in-out infinite;
+  will-change: transform;
 }
 
 .anim-world-flap {
@@ -738,10 +717,12 @@
 
 .anim-world-cloud {
   animation: world-cloud-pass 26s linear infinite;
+  will-change: transform, opacity;
 }
 
 .anim-world-petal {
   animation: world-petal-fall 9s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .anim-world-shoot {

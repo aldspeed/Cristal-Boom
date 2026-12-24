@@ -37,7 +37,7 @@ function StarGlint({
       className={
         animated
           ? 'anim-gem-glint pointer-events-none'
-          : 'pointer-events-none opacity-90'
+          : 'pointer-events-none opacity-85'
       }
     />
   );
@@ -45,7 +45,8 @@ function StarGlint({
 
 /**
  * Playful fairy-dust glitter specks ("porpurina") inside each toy crystal so
- * the whole board shimmers organically without washing out gem colors.
+ * the whole board shimmers organically without running hundreds of simultaneous
+ * SVG animations.
  */
 function GlitterDust({
   seed = 0,
@@ -61,6 +62,7 @@ function GlitterDust({
   return (
     <g className="pointer-events-none">
       {points.map(([x, y, r], idx) => {
+        const shouldAnimate = animated && idx === 0;
         const d = `${((seed * 0.37 + idx * 0.73) % 2.4).toFixed(2)}s`;
         return (
           <circle
@@ -69,8 +71,8 @@ function GlitterDust({
             cy={y}
             r={r}
             fill={idx % 2 === 0 ? '#FFFFFF' : tint}
-            style={animated ? { animationDelay: d } : undefined}
-            className={animated ? 'anim-gem-dust' : 'opacity-75'}
+            style={shouldAnimate ? { animationDelay: d } : undefined}
+            className={shouldAnimate ? 'anim-gem-dust' : 'opacity-70'}
           />
         );
       })}
@@ -94,12 +96,18 @@ export const GemIcon = memo(function GemIcon({
   const uid = useId().replace(/:/g, '');
   const baseDelay = `${((glitterSeed * 0.41) % 2.8).toFixed(2)}s`;
   const secondDelay = `${(((glitterSeed + 5) * 0.53) % 2.8).toFixed(2)}s`;
+  const row = Math.floor(glitterSeed / 8);
+  const col = glitterSeed % 8;
+  const scatterSlot = (row * 3 + col * 5) % 8;
+  const animatePrimaryGlint = animated && (special !== 'none' || scatterSlot === 0 || scatterSlot === 3);
+  const animateSecondaryGlint = animated && special !== 'none';
+  const animateDust = animated && (special !== 'none' || scatterSlot === 1);
 
   if (special === 'prisma') {
     return (
       <svg
         viewBox="0 0 64 64"
-        className={`${className} drop-shadow-[0_0_14px_rgba(253,224,71,0.88)]`}
+        className={className}
         aria-label="Prisma Solar"
       >
         <defs>
@@ -110,7 +118,8 @@ export const GemIcon = memo(function GemIcon({
             <stop offset="100%" stopColor="#6D28D9" />
           </radialGradient>
         </defs>
-        <circle cx="32" cy="32" r="28" fill="#FEF08A" fillOpacity="0.28" />
+        <circle cx="32" cy="32" r="30" fill="#FEF08A" fillOpacity="0.24" />
+        <circle cx="32" cy="32" r="27" fill="#FEF08A" fillOpacity="0.3" />
         <g
           className={animated ? 'anim-prisma-spin' : ''}
           style={{ transformOrigin: '32px 32px' }}
@@ -273,15 +282,15 @@ export const GemIcon = memo(function GemIcon({
           <GlitterDust
             seed={glitterSeed}
             tint="#FBCFE8"
-            animated={animated}
+            animated={animateDust}
             points={[
               [43, 21, 1.8],
               [26, 36, 1.5],
               [39, 34, 1.3],
             ]}
           />
-          <StarGlint cx={44} cy={17} size={5.8} delay={baseDelay} animated={animated} />
-          <StarGlint cx={21} cy={32} size={3.6} delay={secondDelay} color="#FFE4E6" animated={animated} />
+          <StarGlint cx={44} cy={17} size={5.8} delay={baseDelay} animated={animatePrimaryGlint} />
+          <StarGlint cx={21} cy={32} size={3.6} delay={secondDelay} color="#FFE4E6" animated={animateSecondaryGlint} />
         </g>
       )}
 
@@ -315,15 +324,15 @@ export const GemIcon = memo(function GemIcon({
           <GlitterDust
             seed={glitterSeed}
             tint="#BBF7D0"
-            animated={animated}
+            animated={animateDust}
             points={[
               [42, 31, 1.8],
               [22, 33, 1.5],
               [33, 44, 1.4],
             ]}
           />
-          <StarGlint cx={19} cy={16} size={6} delay={baseDelay} animated={animated} />
-          <StarGlint cx={46} cy={27} size={4} delay={secondDelay} color="#DCFCE7" animated={animated} />
+          <StarGlint cx={19} cy={16} size={6} delay={baseDelay} animated={animatePrimaryGlint} />
+          <StarGlint cx={46} cy={27} size={4} delay={secondDelay} color="#DCFCE7" animated={animateSecondaryGlint} />
         </g>
       )}
 
@@ -361,15 +370,15 @@ export const GemIcon = memo(function GemIcon({
           <GlitterDust
             seed={glitterSeed}
             tint="#BAE6FD"
-            animated={animated}
+            animated={animateDust}
             points={[
               [42, 34, 1.8],
               [33, 25, 1.4],
               [35, 45, 1.5],
             ]}
           />
-          <StarGlint cx={40} cy={27} size={5.8} delay={baseDelay} animated={animated} />
-          <StarGlint cx={25} cy={38} size={3.6} delay={secondDelay} color="#E0F2FE" animated={animated} />
+          <StarGlint cx={40} cy={27} size={5.8} delay={baseDelay} animated={animatePrimaryGlint} />
+          <StarGlint cx={25} cy={38} size={3.6} delay={secondDelay} color="#E0F2FE" animated={animateSecondaryGlint} />
         </g>
       )}
 
@@ -399,15 +408,15 @@ export const GemIcon = memo(function GemIcon({
           <GlitterDust
             seed={glitterSeed}
             tint="#FEF9C3"
-            animated={animated}
+            animated={animateDust}
             points={[
               [42, 31, 1.8],
               [22, 41, 1.5],
               [39, 43, 1.3],
             ]}
           />
-          <StarGlint cx={32} cy={14} size={6} delay={baseDelay} animated={animated} />
-          <StarGlint cx={47} cy={26} size={3.6} delay={secondDelay} color="#FEF9C3" animated={animated} />
+          <StarGlint cx={32} cy={14} size={6} delay={baseDelay} animated={animatePrimaryGlint} />
+          <StarGlint cx={47} cy={26} size={3.6} delay={secondDelay} color="#FEF9C3" animated={animateSecondaryGlint} />
         </g>
       )}
 
@@ -454,15 +463,15 @@ export const GemIcon = memo(function GemIcon({
           <GlitterDust
             seed={glitterSeed}
             tint="#F5D0FE"
-            animated={animated}
+            animated={animateDust}
             points={[
               [21, 16, 1.7],
               [48, 28, 1.6],
               [25, 48, 1.5],
             ]}
           />
-          <StarGlint cx={22} cy={19} size={5.6} delay={baseDelay} animated={animated} />
-          <StarGlint cx={43} cy={43} size={3.8} delay={secondDelay} color="#F5D0FE" animated={animated} />
+          <StarGlint cx={22} cy={19} size={5.6} delay={baseDelay} animated={animatePrimaryGlint} />
+          <StarGlint cx={43} cy={43} size={3.8} delay={secondDelay} color="#F5D0FE" animated={animateSecondaryGlint} />
         </g>
       )}
 
@@ -511,15 +520,15 @@ export const GemIcon = memo(function GemIcon({
           <GlitterDust
             seed={glitterSeed}
             tint="#FFEDD5"
-            animated={animated}
+            animated={animateDust}
             points={[
               [42, 41, 1.9],
               [44, 24, 1.5],
               [26, 44, 1.5],
             ]}
           />
-          <StarGlint cx={43} cy={19} size={5.8} delay={baseDelay} animated={animated} />
-          <StarGlint cx={24} cy={38} size={3.6} delay={secondDelay} color="#FFEDD5" animated={animated} />
+          <StarGlint cx={43} cy={19} size={5.8} delay={baseDelay} animated={animatePrimaryGlint} />
+          <StarGlint cx={24} cy={38} size={3.6} delay={secondDelay} color="#FFEDD5" animated={animateSecondaryGlint} />
         </g>
       )}
 

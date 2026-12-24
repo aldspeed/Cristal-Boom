@@ -1093,6 +1093,7 @@ export default function App() {
             <WorldAmbienceLayer
               biome={activeWorld.id}
               enabled={progress.effectsEnabled}
+              compact
             />
           </div>
         </>

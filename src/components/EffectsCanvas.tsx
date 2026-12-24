@@ -77,7 +77,7 @@ export const EffectsCanvas = forwardRef<EffectsCanvasHandle>(
           return;
         }
 
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         if (w > 0 && h > 0) {
@@ -88,25 +88,30 @@ export const EffectsCanvas = forwardRef<EffectsCanvasHandle>(
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, w, h);
 
-          // Beams
+          // Beams (layered glow instead of slow shadowBlur)
           beamsRef.current = beamsRef.current.filter((b) => {
             b.life -= dt;
             if (b.life <= 0) return false;
             const t = b.life / b.maxLife;
             const cellSize = w / BOARD_SIZE;
             ctx.save();
-            ctx.globalAlpha = t * 0.9;
-            ctx.fillStyle = b.color;
-            ctx.shadowColor = b.color;
-            ctx.shadowBlur = 18;
             const thick = cellSize * 0.42 * b.thickness * t;
+            const glowThick = thick * 1.9;
             if (b.horizontal) {
               const cy = (b.index + 0.5) * cellSize;
+              ctx.globalAlpha = t * 0.28;
+              ctx.fillStyle = b.color;
+              ctx.fillRect(0, cy - glowThick / 2, w, glowThick);
+              ctx.globalAlpha = t * 0.9;
               ctx.fillRect(0, cy - thick / 2, w, thick);
               ctx.fillStyle = '#FFFFFF';
               ctx.fillRect(0, cy - thick * 0.2, w, thick * 0.4);
             } else {
               const cx = (b.index + 0.5) * cellSize;
+              ctx.globalAlpha = t * 0.28;
+              ctx.fillStyle = b.color;
+              ctx.fillRect(cx - glowThick / 2, 0, glowThick, h);
+              ctx.globalAlpha = t * 0.9;
               ctx.fillRect(cx - thick / 2, 0, thick, h);
               ctx.fillStyle = '#FFFFFF';
               ctx.fillRect(cx - thick * 0.2, 0, thick * 0.4, h);
@@ -133,17 +138,12 @@ export const EffectsCanvas = forwardRef<EffectsCanvasHandle>(
             return true;
           });
 
-          // Prismatic lightning arcs
+          // Prismatic lightning arcs (layered stroke instead of slow shadowBlur)
           lightningsRef.current = lightningsRef.current.filter((l) => {
             l.life -= dt;
             if (l.life <= 0) return false;
             const t = l.life / l.maxLife;
             ctx.save();
-            ctx.globalAlpha = t;
-            ctx.strokeStyle = l.color;
-            ctx.lineWidth = 3.2 * t;
-            ctx.shadowColor = l.color;
-            ctx.shadowBlur = 12;
             ctx.beginPath();
             ctx.moveTo(l.x1, l.y1);
             const segs = 5;
@@ -157,6 +157,13 @@ export const EffectsCanvas = forwardRef<EffectsCanvasHandle>(
               );
             }
             ctx.lineTo(l.x2, l.y2);
+            ctx.globalAlpha = t * 0.34;
+            ctx.strokeStyle = l.color;
+            ctx.lineWidth = 8.5 * t;
+            ctx.stroke();
+            ctx.globalAlpha = t;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2.6 * t;
             ctx.stroke();
             ctx.restore();
             return true;
@@ -302,6 +309,11 @@ export const EffectsCanvas = forwardRef<EffectsCanvasHandle>(
               maxLife: 0.32,
             });
           }
+        }
+
+        const MAX_PARTICLES = 160;
+        if (particlesRef.current.length > MAX_PARTICLES) {
+          particlesRef.current.splice(0, particlesRef.current.length - MAX_PARTICLES);
         }
 
         startLoop();

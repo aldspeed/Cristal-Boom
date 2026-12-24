@@ -1042,7 +1042,7 @@ export const WorldCritter = memo(function WorldCritter({
     return (
       <svg
         viewBox="0 0 44 44"
-        className="h-10 w-10 anim-world-butterfly drop-shadow-[0_4px_6px_rgba(0,0,0,0.2)]"
+        className="h-10 w-10 anim-world-butterfly"
         style={{ animationDelay: `${-variant * 1.9}s` }}
         aria-hidden="true"
       >
@@ -1063,7 +1063,7 @@ export const WorldCritter = memo(function WorldCritter({
     return (
       <svg
         viewBox="0 0 28 28"
-        className="h-7 w-7 anim-world-petal drop-shadow-[0_2px_4px_rgba(219,39,119,0.25)]"
+        className="h-7 w-7 anim-world-petal"
         style={{ animationDelay: `${-variant * 1.4}s`, animationDuration: `${7 + (variant % 4)}s` }}
         aria-hidden="true"
       >
@@ -1081,7 +1081,7 @@ export const WorldCritter = memo(function WorldCritter({
     return (
       <svg
         viewBox="0 0 32 32"
-        className="h-7 w-7 anim-world-petal drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]"
+        className="h-7 w-7 anim-world-petal"
         style={{ animationDelay: `${-variant * 1.3}s`, animationDuration: `${8 + (variant % 4)}s` }}
         aria-hidden="true"
       >
@@ -1100,7 +1100,7 @@ export const WorldCritter = memo(function WorldCritter({
     return (
       <svg
         viewBox="0 0 34 34"
-        className="h-8 w-8 anim-world-petal drop-shadow-[0_3px_5px_rgba(124,45,18,0.3)]"
+        className="h-8 w-8 anim-world-petal"
         style={{ animationDelay: `${-variant * 1.6}s`, animationDuration: `${7.5 + (variant % 4)}s` }}
         aria-hidden="true"
       >
@@ -1119,7 +1119,7 @@ export const WorldCritter = memo(function WorldCritter({
     return (
       <svg
         viewBox="0 0 36 48"
-        className="h-12 w-9 anim-world-rise drop-shadow-[0_0_10px_rgba(251,191,36,0.7)]"
+        className="h-12 w-9 anim-world-rise"
         style={{ animationDelay: `${-variant * 1.7}s` }}
         aria-hidden="true"
       >
@@ -1150,7 +1150,7 @@ export const WorldCritter = memo(function WorldCritter({
 
   if (biome === 'aurora') {
     return (
-      <svg viewBox="0 0 32 32" className="h-8 w-8 anim-world-twinkle drop-shadow-[0_0_8px_rgba(255,255,255,0.85)]" style={{ animationDelay: `${-variant * 0.8}s` }} aria-hidden="true">
+      <svg viewBox="0 0 32 32" className="h-8 w-8 anim-world-twinkle" style={{ animationDelay: `${-variant * 0.8}s` }} aria-hidden="true">
         <polygon points="16,2 19.5,12.5 30,16 19.5,19.5 16,30 12.5,19.5 2,16 12.5,12.5" fill={variant % 3 === 0 ? '#5EEAD4' : variant % 3 === 1 ? '#FEF08A' : '#F9A8D4'} />
       </svg>
     );
@@ -1159,13 +1159,13 @@ export const WorldCritter = memo(function WorldCritter({
   // Citadel
   if (variant % 2 === 0) {
     return (
-      <svg viewBox="0 0 72 40" className="h-10 w-20 anim-world-drift drop-shadow-[0_6px_10px_rgba(76,29,149,0.18)]" style={{ animationDelay: `${-variant * 2}s` }} aria-hidden="true">
+      <svg viewBox="0 0 72 40" className="h-10 w-20 anim-world-drift" style={{ animationDelay: `${-variant * 2}s` }} aria-hidden="true">
         <path d="M16 30 H56 A11 11 0 0 0 56 10 A14 14 0 0 0 31 8 A11 11 0 0 0 16 30 Z" fill="#FFFFFF" fillOpacity="0.88" />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 32 32" className="h-8 w-8 anim-world-twinkle drop-shadow-[0_0_10px_rgba(254,240,138,0.9)]" style={{ animationDelay: `${-variant * 0.8}s` }} aria-hidden="true">
+    <svg viewBox="0 0 32 32" className="h-8 w-8 anim-world-twinkle" style={{ animationDelay: `${-variant * 0.8}s` }} aria-hidden="true">
       <polygon points="16,2 19.5,12.5 30,16 19.5,19.5 16,30 12.5,19.5 2,16 12.5,12.5" fill="#FEF08A" />
     </svg>
   );
@@ -1176,7 +1176,7 @@ export const WorldCritter = memo(function WorldCritter({
  */
 function FloatingBalloon({ colorA, colorB, className = '' }: { colorA: string; colorB: string; className?: string }) {
   return (
-    <svg viewBox="0 0 64 88" className={`h-20 w-14 anim-world-balloon drop-shadow-[0_8px_14px_rgba(0,0,0,0.22)] ${className}`} aria-hidden="true">
+    <svg viewBox="0 0 64 88" className={`h-20 w-14 anim-world-balloon ${className}`} aria-hidden="true">
       <line x1="25" y1="54" x2="27" y2="66" stroke="#78350F" strokeWidth="1.8" />
       <line x1="39" y1="54" x2="37" y2="66" stroke="#78350F" strokeWidth="1.8" />
       <rect x="23" y="65" width="18" height="13" rx="3" fill="#B45309" stroke="#78350F" strokeWidth="1.8" />
@@ -1211,9 +1211,11 @@ function PassingCloud({ top, delay, scale = 1 }: { top: string; delay: number; s
 export function WorldAmbienceLayer({
   biome,
   enabled = true,
+  compact = false,
 }: {
   biome: WorldBiomeId;
   enabled?: boolean;
+  compact?: boolean;
 }) {
   if (!enabled) return null;
 
@@ -1234,35 +1236,40 @@ export function WorldAmbienceLayer({
                   ? '#FFFFFF'
                   : '#FDE68A';
 
-  const critters = [
-    { top: '6%', left: '10%', v: 0 },
-    { top: '16%', left: '76%', v: 1 },
-    { top: '27%', left: '16%', v: 2 },
-    { top: '38%', left: '80%', v: 3 },
-    { top: '49%', left: '9%', v: 4 },
-    { top: '60%', left: '78%', v: 5 },
-    { top: '71%', left: '14%', v: 6 },
-    { top: '82%', left: '75%', v: 7 },
-    { top: '91%', left: '20%', v: 8 },
-  ];
+  const critters = compact
+    ? [
+        { top: '8%', left: '10%', v: 0 },
+        { top: '24%', left: '82%', v: 1 },
+        { top: '68%', left: '12%', v: 2 },
+        { top: '84%', left: '80%', v: 3 },
+      ]
+    : [
+        { top: '8%', left: '10%', v: 0 },
+        { top: '22%', left: '78%', v: 1 },
+        { top: '42%', left: '12%', v: 2 },
+        { top: '62%', left: '80%', v: 3 },
+        { top: '82%', left: '16%', v: 4 },
+      ];
 
-  const sparkles = [
-    { top: '5%', left: '66%', d: 0 },
-    { top: '12%', left: '22%', d: 0.7 },
-    { top: '21%', left: '84%', d: 1.3 },
-    { top: '31%', left: '42%', d: 0.4 },
-    { top: '41%', left: '16%', d: 1.9 },
-    { top: '52%', left: '64%', d: 1.1 },
-    { top: '61%', left: '34%', d: 2.2 },
-    { top: '72%', left: '84%', d: 0.6 },
-    { top: '81%', left: '38%', d: 1.6 },
-    { top: '89%', left: '70%', d: 0.9 },
-    { top: '95%', left: '46%', d: 1.4 },
-  ];
+  const sparkles = compact
+    ? [
+        { top: '9%', left: '70%', d: 0 },
+        { top: '28%', left: '14%', d: 0.9 },
+        { top: '76%', left: '86%', d: 1.6 },
+        { top: '90%', left: '34%', d: 0.4 },
+      ]
+    : [
+        { top: '7%', left: '66%', d: 0 },
+        { top: '18%', left: '22%', d: 0.7 },
+        { top: '34%', left: '82%', d: 1.3 },
+        { top: '52%', left: '18%', d: 1.9 },
+        { top: '72%', left: '78%', d: 0.6 },
+        { top: '88%', left: '42%', d: 1.4 },
+      ];
 
   const hasSunbeams =
     biome === 'forest' || biome === 'canyon' || biome === 'lagoon' || biome === 'autumn';
-  const hasBalloons = biome === 'forest' || biome === 'autumn';
+  const hasBalloons = !compact && (biome === 'forest' || biome === 'autumn');
   const hasShootingStar = biome === 'aurora' || biome === 'citadel' || biome === 'snow';
 
   return (
@@ -1280,7 +1287,7 @@ export function WorldAmbienceLayer({
 
       {/* Drifting fluffy clouds */}
       <PassingCloud top="4%" delay={3} scale={0.95} />
-      <PassingCloud top="46%" delay={14} scale={0.78} />
+      {!compact && <PassingCloud top="46%" delay={14} scale={0.78} />}
 
       {/* Playful floating hot-air balloons */}
       {hasBalloons && (
