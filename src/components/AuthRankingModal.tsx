@@ -19,8 +19,33 @@ import {
   detectProvider,
   fetchFacebookAndFriendsLeaderboard,
   fetchGlobalLeaderboard,
+  fetchGoogleLeaderboard,
   removeFriendByUid,
 } from '../services/cloudSync';
+
+function formatRankingError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err ?? '');
+  let detail = raw;
+  try {
+    const parsed = JSON.parse(raw) as { error?: string; path?: string; operationType?: string };
+    if (parsed.error) {
+      detail = `${parsed.operationType ?? 'read'} ${parsed.path ?? ''}: ${parsed.error}`.trim();
+    }
+  } catch {
+    // Plain error string
+  }
+  const lower = detail.toLowerCase();
+  if (lower.includes('permission') || lower.includes('insufficient')) {
+    return 'Sem permissão para ler o ranking no Firestore. Faça login novamente e tente atualizar.';
+  }
+  if (lower.includes('index') || lower.includes('precondition')) {
+    return 'O ranking precisa de um índice no Firestore para esta consulta.';
+  }
+  if (lower.includes('offline') || lower.includes('network')) {
+    return 'Sem conexão com a internet para carregar o ranking.';
+  }
+  return `Não foi possível carregar o ranking agora (${detail.slice(0, 90)}).`;
+}
 
 interface AuthRankingModalProps {
   initialTab: 'account' | 'ranking';
@@ -73,7 +98,7 @@ export function AuthRankingModal({
   onClose,
 }: AuthRankingModalProps) {
   const [mainTab, setMainTab] = useState<'ranking' | 'account'>(initialTab);
-  const [rankScope, setRankScope] = useState<'global' | 'friends'>('global');
+  const [rankScope, setRankScope] = useState<'global' | 'google' | 'friends'>('global');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [friendIds, setFriendIds] = useState<string[]>([]);
   const [loadingRank, setLoadingRank] = useState(false);
@@ -93,6 +118,9 @@ export function AuthRankingModal({
       if (rankScope === 'global') {
         const list = await fetchGlobalLeaderboard();
         setEntries(list);
+      } else if (rankScope === 'google') {
+        const list = await fetchGoogleLeaderboard();
+        setEntries(list);
       } else {
         const res = await fetchFacebookAndFriendsLeaderboard(user.uid);
         setEntries(res.entries);
@@ -100,7 +128,7 @@ export function AuthRankingModal({
       }
     } catch (err) {
       console.error('[Ranking]', err);
-      setRankError('Não foi possível carregar o ranking agora.');
+      setRankError(formatRankingError(err));
     } finally {
       setLoadingRank(false);
     }
@@ -368,12 +396,12 @@ export function AuthRankingModal({
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Sub-tabs: Geral vs Amigos / Facebook */}
-              <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-black/35 p-1">
+              {/* Sub-tabs: Geral vs Google vs Amigos */}
+              <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-black/35 p-1">
                 <button
                   type="button"
                   onClick={() => setRankScope('global')}
-                  className={`flex items-center justify-center gap-1.5 rounded-[7px] py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`flex items-center justify-center gap-1 rounded-[7px] py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     rankScope === 'global'
                       ? 'bg-[#E5C365]/22 text-[#FEF08A]'
                       : 'text-[#A9A395] hover:text-[#FAF7F0]'
@@ -384,15 +412,44 @@ export function AuthRankingModal({
                 </button>
                 <button
                   type="button"
+                  onClick={() => setRankScope('google')}
+                  className={`flex items-center justify-center gap-1 rounded-[7px] py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    rankScope === 'google'
+                      ? 'bg-white/20 text-white'
+                      : 'text-[#A9A395] hover:text-[#FAF7F0]'
+                  }`}
+                >
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.27 14.29A7.12 7.12 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A11.96 11.96 0 0 0 0 12c0 1.93.46 3.76 1.29 5.38l3.98-3.09z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                    />
+                  </svg>
+                  Google
+                </button>
+                <button
+                  type="button"
                   onClick={() => setRankScope('friends')}
-                  className={`flex items-center justify-center gap-1.5 rounded-[7px] py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`flex items-center justify-center gap-1 rounded-[7px] py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     rankScope === 'friends'
                       ? 'bg-[#1877F2]/30 text-[#BFDBFE]'
                       : 'text-[#A9A395] hover:text-[#FAF7F0]'
                   }`}
                 >
                   <Users className="h-3.5 w-3.5" />
-                  Amigos / Facebook
+                  Amigos
                 </button>
               </div>
 
@@ -429,7 +486,9 @@ export function AuthRankingModal({
                 <span>
                   {rankScope === 'global'
                     ? 'Top jogadores por nível, estrelas e pontos'
-                    : 'Jogadores conectados via Facebook e amigos adicionados'}
+                    : rankScope === 'google'
+                      ? 'Jogadores conectados pela conta Google'
+                      : 'Amigos adicionados e contas do Facebook'}
                 </span>
                 <button
                   type="button"
@@ -492,9 +551,13 @@ export function AuthRankingModal({
                               {entry.displayName}
                               {isSelf ? ' (você)' : ''}
                             </span>
-                            {entry.provider === 'facebook' && (
+                            {entry.provider === 'facebook' ? (
                               <span className="text-[10px] font-semibold text-[#60A5FA]">
                                 FB
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-[#FDE047]">
+                                G
                               </span>
                             )}
                           </div>

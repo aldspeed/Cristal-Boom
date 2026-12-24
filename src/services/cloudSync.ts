@@ -6,7 +6,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -223,29 +222,34 @@ export async function syncCloudProgress(
   }
 }
 
-export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
+function mapLeaderboardDoc(id: string, d: Record<string, unknown>): LeaderboardEntry {
+  return {
+    uid: String(d.uid || id),
+    displayName: String(d.displayName || 'Jogador'),
+    photoURL: String(d.photoURL || ''),
+    provider: d.provider === 'facebook' ? 'facebook' : 'google',
+    highScore: typeof d.highScore === 'number' ? d.highScore : 0,
+    maxUnlockedLevel:
+      typeof d.maxUnlockedLevel === 'number' ? d.maxUnlockedLevel : 1,
+    totalStars: typeof d.totalStars === 'number' ? d.totalStars : 0,
+  };
+}
+
+async function fetchLeaderboardByProvider(
+  provider: AuthProviderKind,
+  maxItems = 50,
+): Promise<LeaderboardEntry[]> {
   const path = 'leaderboard';
   try {
     const q = query(
       collection(db, path),
-      where('maxUnlockedLevel', '>=', 1),
-      orderBy('maxUnlockedLevel', 'desc'),
-      limit(50),
+      where('provider', '==', provider),
+      limit(Math.min(100, Math.max(1, maxItems))),
     );
     const snap = await getDocs(q);
     const list: LeaderboardEntry[] = [];
     snap.forEach((docSnap) => {
-      const d = docSnap.data();
-      list.push({
-        uid: String(d.uid || docSnap.id),
-        displayName: String(d.displayName || 'Jogador'),
-        photoURL: String(d.photoURL || ''),
-        provider: d.provider === 'facebook' ? 'facebook' : 'google',
-        highScore: typeof d.highScore === 'number' ? d.highScore : 0,
-        maxUnlockedLevel:
-          typeof d.maxUnlockedLevel === 'number' ? d.maxUnlockedLevel : 1,
-        totalStars: typeof d.totalStars === 'number' ? d.totalStars : 0,
-      });
+      list.push(mapLeaderboardDoc(docSnap.id, docSnap.data()));
     });
     return sortLeaderboard(list);
   } catch (error) {
@@ -253,48 +257,56 @@ export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
   }
 }
 
+export async function fetchGoogleLeaderboard(): Promise<LeaderboardEntry[]> {
+  return fetchLeaderboardByProvider('google', 50);
+}
+
+export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
+  const [googleRes, fbRes] = await Promise.allSettled([
+    fetchLeaderboardByProvider('google', 50),
+    fetchLeaderboardByProvider('facebook', 50),
+  ]);
+
+  if (googleRes.status === 'rejected' && fbRes.status === 'rejected') {
+    throw googleRes.reason;
+  }
+
+  const map = new Map<string, LeaderboardEntry>();
+  if (googleRes.status === 'fulfilled') {
+    for (const entry of googleRes.value) map.set(entry.uid, entry);
+  }
+  if (fbRes.status === 'fulfilled') {
+    for (const entry of fbRes.value) map.set(entry.uid, entry);
+  }
+  return sortLeaderboard(Array.from(map.values()));
+}
+
 export async function fetchFacebookAndFriendsLeaderboard(
   uid: string,
 ): Promise<{ entries: LeaderboardEntry[]; friendIds: string[] }> {
   const friendsPath = `users/${uid}/friends`;
   let friendIds: string[] = [];
+  let friendsError: unknown = null;
+
   try {
     const fSnap = await getDocs(query(collection(db, friendsPath), limit(100)));
     friendIds = fSnap.docs.map((d) => d.id);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, friendsPath);
+    friendsError = error;
+    console.warn('[Ranking] Could not list friends subcollection:', error);
   }
 
   const map = new Map<string, LeaderboardEntry>();
 
-  // 1) Players connected via Facebook (single-field query matching rules)
+  // 1) Players connected via Facebook
   try {
-    const fbQ = query(
-      collection(db, 'leaderboard'),
-      where('maxUnlockedLevel', '>=', 1),
-      orderBy('maxUnlockedLevel', 'desc'),
-      limit(100),
-    );
-    const fbSnap = await getDocs(fbQ);
-    fbSnap.forEach((docSnap) => {
-      const d = docSnap.data();
-      if (d.provider !== 'facebook') return;
-      map.set(docSnap.id, {
-        uid: String(d.uid || docSnap.id),
-        displayName: String(d.displayName || 'Jogador'),
-        photoURL: String(d.photoURL || ''),
-        provider: 'facebook',
-        highScore: typeof d.highScore === 'number' ? d.highScore : 0,
-        maxUnlockedLevel:
-          typeof d.maxUnlockedLevel === 'number' ? d.maxUnlockedLevel : 1,
-        totalStars: typeof d.totalStars === 'number' ? d.totalStars : 0,
-      });
-    });
+    const fbEntries = await fetchLeaderboardByProvider('facebook', 50);
+    for (const entry of fbEntries) map.set(entry.uid, entry);
   } catch (error) {
     console.warn('[Ranking] Could not list Facebook leaderboard entries:', error);
   }
 
-  // 2) Explicitly added friends + self
+  // 2) Explicitly added friends + self (direct document reads)
   const idsToFetch = Array.from(new Set([uid, ...friendIds])).slice(0, 30);
   await Promise.all(
     idsToFetch.map(async (fId) => {
@@ -302,23 +314,18 @@ export async function fetchFacebookAndFriendsLeaderboard(
       try {
         const s = await getDoc(doc(db, 'leaderboard', fId));
         if (s.exists()) {
-          const d = s.data();
-          map.set(s.id, {
-            uid: String(d.uid || s.id),
-            displayName: String(d.displayName || 'Jogador'),
-            photoURL: String(d.photoURL || ''),
-            provider: d.provider === 'facebook' ? 'facebook' : 'google',
-            highScore: typeof d.highScore === 'number' ? d.highScore : 0,
-            maxUnlockedLevel:
-              typeof d.maxUnlockedLevel === 'number' ? d.maxUnlockedLevel : 1,
-            totalStars: typeof d.totalStars === 'number' ? d.totalStars : 0,
-          });
+          map.set(s.id, mapLeaderboardDoc(s.id, s.data()));
         }
-      } catch {
-        // Ignore single missing friend profile
+      } catch (error) {
+        console.warn('[Ranking] Could not read leaderboard entry:', fId, error);
       }
     }),
   );
+
+  // Surface error only if we couldn't load anything at all
+  if (map.size === 0 && friendsError) {
+    throw friendsError;
+  }
 
   return {
     entries: sortLeaderboard(Array.from(map.values())),

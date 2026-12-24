@@ -169,7 +169,7 @@ service cloud.firestore {
     match /leaderboard/{userId} {
       allow get: if isValidId(userId) && isSignedIn();
       allow list: if isSignedIn()
-        && resource.data.maxUnlockedLevel >= 1
+        && resource.data.provider in ['google', 'facebook']
         && request.query.limit <= 100;
       allow create: if isValidId(userId)
         && isOwner(userId)
