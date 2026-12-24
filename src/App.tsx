@@ -1172,6 +1172,9 @@ export default function App() {
             handActive={activeTool === 'hand'}
             isBusy={isBusy || gameState !== 'PLAYING'}
             shake={shake}
+            combo={combo}
+            mascot={activeMascot}
+            effectsEnabled={progress.effectsEnabled}
             effectsRef={effectsRef}
             onCellTap={handleCellTap}
             onSwipe={(from, to) =>

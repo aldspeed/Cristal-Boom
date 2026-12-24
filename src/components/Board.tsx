@@ -3,11 +3,13 @@ import {
   BOARD_SIZE,
   Board,
   CellCoord,
+  CharacterId,
   FloatingText,
   MoveHint,
 } from '../game/types';
 import { EffectsCanvas, EffectsCanvasHandle } from './EffectsCanvas';
 import { GemIcon } from './GemIcon';
+import { WorldCharacter } from './WorldMascots';
 
 interface BoardProps {
   board: Board;
@@ -26,6 +28,9 @@ interface BoardProps {
   handActive?: boolean;
   isBusy: boolean;
   shake: boolean;
+  combo?: number;
+  mascot?: Exclude<CharacterId, 'auto'>;
+  effectsEnabled?: boolean;
   effectsRef: React.RefObject<EffectsCanvasHandle | null>;
   onCellTap: (coord: CellCoord) => void;
   onSwipe: (from: CellCoord, to: CellCoord) => void;
@@ -48,6 +53,9 @@ export function GameBoard({
   handActive = false,
   isBusy,
   shake,
+  combo = 0,
+  mascot,
+  effectsEnabled = true,
   effectsRef,
   onCellTap,
   onSwipe,
@@ -135,18 +143,87 @@ export function GameBoard({
 
   return (
     <div
-      className={`lapidary-frame relative w-full max-w-[min(96vw,74dvh,620px)] aspect-square rounded-[24px] p-1.5 sm:p-3 ${
-        shake ? 'anim-board-shake' : ''
-      }`}
+      className={`lapidary-frame relative mt-4 lg:mt-0 w-full max-w-[min(96vw,74dvh,620px)] aspect-square rounded-[26px] p-2 sm:p-3.5 ${
+        combo >= 2 ? 'lapidary-frame-combo' : ''
+      } ${shake ? 'anim-board-shake' : ''}`}
     >
-      {/* Gleaming pearl-gold corner jewels */}
-      <span className="pointer-events-none absolute left-2 top-2 h-2.5 w-2.5 rounded-full border border-white/90 bg-gradient-to-br from-[#FFFFFF] to-[#FACC15] shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
-      <span className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 rounded-full border border-white/90 bg-gradient-to-br from-[#FFFFFF] to-[#FACC15] shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
-      <span className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 rounded-full border border-white/90 bg-gradient-to-br from-[#FFFFFF] to-[#FACC15] shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
-      <span className="pointer-events-none absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full border border-white/90 bg-gradient-to-br from-[#FFFFFF] to-[#FACC15] shadow-[0_0_8px_rgba(255,255,255,0.85)]" />
+      {/* Cute cheering baby mascot peeking over the top-center edge on mobile */}
+      {mascot && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 lg:hidden"
+        >
+          <WorldCharacter
+            character={mascot}
+            animated={effectsEnabled}
+            className="h-13 w-13 drop-shadow-[0_5px_12px_rgba(3,105,161,0.58)]"
+          />
+        </div>
+      )}
+
+      {/* Playful rainbow crystal & twinkling star corner accents */}
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className={`pointer-events-none absolute -left-2 -top-2 z-20 h-6 w-6 drop-shadow-[0_2px_6px_rgba(244,114,182,0.85)] ${
+          effectsEnabled ? 'anim-board-sparkle' : ''
+        }`}
+      >
+        <path
+          d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+          fill="#FEF08A"
+          stroke="#FFFFFF"
+          strokeWidth="1.2"
+        />
+      </svg>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        style={{ animationDelay: '0.8s' }}
+        className={`pointer-events-none absolute -right-2 -top-2 z-20 hidden lg:block h-6 w-6 drop-shadow-[0_2px_6px_rgba(56,189,248,0.85)] ${
+          effectsEnabled ? 'anim-board-sparkle' : ''
+        }`}
+      >
+        <path
+          d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+          fill="#7DD3FC"
+          stroke="#FFFFFF"
+          strokeWidth="1.2"
+        />
+      </svg>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        style={{ animationDelay: '1.4s' }}
+        className={`pointer-events-none absolute -bottom-2 -left-2 z-20 h-5 w-5 drop-shadow-[0_2px_6px_rgba(74,222,128,0.85)] ${
+          effectsEnabled ? 'anim-board-sparkle' : ''
+        }`}
+      >
+        <path
+          d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+          fill="#86EFAC"
+          stroke="#FFFFFF"
+          strokeWidth="1.2"
+        />
+      </svg>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        style={{ animationDelay: '0.4s' }}
+        className={`pointer-events-none absolute -bottom-2 -right-2 z-20 h-6 w-6 drop-shadow-[0_2px_6px_rgba(244,114,182,0.85)] ${
+          effectsEnabled ? 'anim-board-sparkle' : ''
+        }`}
+      >
+        <path
+          d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+          fill="#F9A8D4"
+          stroke="#FFFFFF"
+          strokeWidth="1.2"
+        />
+      </svg>
 
       <div
-        className={`lapidary-well relative grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[16px] p-1 ${
+        className={`lapidary-well relative grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[18px] p-1 sm:p-1.5 gap-[2px] ${
           hammerActive
             ? 'cursor-crosshair ring-2 ring-[#FDE047]'
             : handActive
@@ -204,7 +281,7 @@ export function GameBoard({
                 onPointerCancel={() => {
                   dragStartRef.current = null;
                 }}
-                className={`relative flex items-center justify-center rounded-[9px] transition-colors duration-150 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
+                className={`relative flex items-center justify-center rounded-[11px] transition-all duration-150 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
                   isEven ? 'gem-cell-even' : 'gem-cell-odd'
                 } ${
                   isSelected

@@ -10,9 +10,10 @@ const STORAGE_KEY = 'lapidario_match3_v2';
 const VALID_CHARACTERS: CharacterId[] = [
   'auto',
   'raposa',
+  'coala',
+  'coruja',
   'gecko',
   'tartaruga',
-  'coruja',
   'panda',
   'coelho',
   'gato',

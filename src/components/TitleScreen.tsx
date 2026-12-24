@@ -7,13 +7,12 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { CharacterId, SavedProgress } from '../game/types';
-import { GemIcon } from './GemIcon';
-import { WorldAmbienceLayer, WorldCharacter } from './WorldMascots';
+import { useState } from 'react';
+import { SavedProgress } from '../game/types';
 
-const TITLE_BG_URL =
-  '/src/assets/images/cristal_boom_title_bg_1798039974071.jpg';
+const TITLE_FULL_PORTRAIT_URL =
+  '/src/assets/images/title_full_portrait_1798129153983.jpg';
+const TITLE_FALLBACK_URL = '/assets/aistudio/Logo_Cristal_Boom_3_714a173c.webp';
 
 interface TitleScreenProps {
   progress: SavedProgress;
@@ -25,15 +24,11 @@ interface TitleScreenProps {
   onToggleMute: () => void;
 }
 
-const SIDE_POOL: Array<Exclude<CharacterId, 'auto'>> = [
-  'panda',
-  'coelho',
-  'gato',
-  'pinguim',
-  'coruja',
-  'tartaruga',
-  'gecko',
-  'raposa',
+const SPARKLES = [
+  { left: '10%', top: '16%', size: 22, delay: '0s', color: '#FEF08A' },
+  { left: '88%', top: '14%', size: 24, delay: '0.7s', color: '#FFFFFF' },
+  { left: '14%', top: '66%', size: 18, delay: '1.2s', color: '#F9A8D4' },
+  { left: '86%', top: '68%', size: 20, delay: '0.4s', color: '#7DD3FC' },
 ];
 
 export function TitleScreen({
@@ -45,15 +40,8 @@ export function TitleScreen({
   onOpenSettings,
   onToggleMute,
 }: TitleScreenProps) {
+  const [imgSrc, setImgSrc] = useState(TITLE_FULL_PORTRAIT_URL);
   const [bgFailed, setBgFailed] = useState(false);
-
-  const mainMascot: Exclude<CharacterId, 'auto'> =
-    progress.characterId === 'auto' ? 'raposa' : progress.characterId;
-
-  const [leftMascot, rightMascot] = useMemo(() => {
-    const others = SIDE_POOL.filter((id) => id !== mainMascot);
-    return [others[0], others[1]] as const;
-  }, [mainMascot]);
 
   const playerLabel = authUser
     ? progress.customName.trim() ||
@@ -61,64 +49,46 @@ export function TitleScreen({
       'Conta'
     : 'Entrar';
 
+  const handleImgError = () => {
+    if (imgSrc !== TITLE_FALLBACK_URL) {
+      setImgSrc(TITLE_FALLBACK_URL);
+    } else {
+      setBgFailed(true);
+    }
+  };
+
   return (
     <div
-      className="relative flex h-dvh w-full flex-col items-center justify-center overflow-hidden px-4 py-6"
+      className="relative flex h-dvh w-full flex-col items-center justify-between overflow-hidden"
       style={{
         background:
-          'linear-gradient(180deg, #38BDF8 0%, #BAE6FD 48%, #86EFAC 100%)',
+          'linear-gradient(180deg, #007BE5 0%, #24A0F7 48%, #5CC6FF 82%, #1D90EC 100%)',
       }}
     >
-      {/* Full-bleed joyful Cristal Boom opening artwork */}
+      {/* Full-bleed edge-to-edge wallpaper: fills 100% of portrait screens directly; on wide landscape screens pairs a matching blurred sky fill behind the crisp artwork */}
       {!bgFailed ? (
-        <img
-          src={TITLE_BG_URL}
-          alt="Mundo colorido do Cristal Boom"
-          draggable={false}
-          referrerPolicy="no-referrer"
-          onError={() => setBgFailed(true)}
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
-        />
+        <>
+          <img
+            src={imgSrc}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            referrerPolicy="no-referrer"
+            className="pointer-events-none absolute inset-0 hidden landscape:block h-full w-full scale-115 object-cover blur-2xl opacity-85 select-none"
+          />
+          <img
+            src={imgSrc}
+            alt="Cristal Boom com Coruja, Coala e Raposinha"
+            draggable={false}
+            referrerPolicy="no-referrer"
+            onError={handleImgError}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_46%] landscape:object-contain landscape:object-center select-none"
+          />
+        </>
       ) : (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#38BDF8_0%,#7DD3FC_42%,#FDE68A_65%,#4ADE80_100%)]"
-        />
-      )}
-
-      {/* Subtle bright sky-center lift so logo pops cleanly */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.12)_0%,rgba(14,116,144,0.16)_100%)]"
-      />
-
-      {/* Lively animated butterflies, clouds, sunbeams & sparkles */}
-      <WorldAmbienceLayer biome="forest" enabled={progress.effectsEnabled} />
-
-      {/* Center hero stack: Logo emblem -> Cheering Mascot Trio -> Play CTA */}
-      <div className="relative z-10 flex w-full max-w-[680px] flex-col items-center text-center">
-        {/* Sparkling floating jewels framing the Cristal Boom emblem */}
-        <div className="relative flex flex-col items-center px-6 pt-3 pb-2">
-          <GemIcon
-            color="rubi"
-            className="pointer-events-none hidden sm:block absolute -left-8 -top-3 h-12 w-12 -rotate-12 anim-world-bob drop-shadow-[0_6px_8px_rgba(0,0,0,0.45)]"
-          />
-          <GemIcon
-            color="safira"
-            className="pointer-events-none hidden sm:block absolute -right-8 -top-2 h-12 w-12 rotate-12 anim-world-bob drop-shadow-[0_6px_8px_rgba(0,0,0,0.45)]"
-          />
-          <GemIcon
-            color="esmeralda"
-            className="pointer-events-none hidden sm:block absolute -left-12 bottom-3 h-10 w-10 rotate-6 anim-world-bob drop-shadow-[0_6px_8px_rgba(0,0,0,0.45)]"
-          />
-          <GemIcon
-            color="perola"
-            className="pointer-events-none hidden sm:block absolute -right-12 bottom-3 h-10 w-10 -rotate-6 anim-world-bob drop-shadow-[0_6px_8px_rgba(0,0,0,0.45)]"
-          />
-
-          {/* Bold glossy storybook logo typography */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <h1
-            className="font-display select-none text-[clamp(3.3rem,10vw,5.8rem)] font-bold leading-[0.94] tracking-tight"
+            className="font-display select-none text-center text-[clamp(3.3rem,10vw,5.8rem)] font-bold leading-[0.94] tracking-tight"
             style={{
               backgroundImage:
                 'linear-gradient(180deg, #FFFFFF 0%, #FEF08A 46%, #F97316 100%)',
@@ -132,60 +102,82 @@ export function TitleScreen({
             <br />
             Boom
           </h1>
-
-          {/* Compact mobile floating gem row */}
-          <div className="mt-3 flex items-center justify-center gap-2 sm:gap-3">
-            {(['rubi', 'perola', 'topazio', 'esmeralda', 'safira', 'ametista'] as const).map(
-              (c) => (
-                <GemIcon
-                  key={c}
-                  color={c}
-                  className="h-7 w-7 sm:h-8 sm:w-8 drop-shadow-[0_4px_5px_rgba(0,0,0,0.5)]"
-                />
-              ),
-            )}
-          </div>
         </div>
+      )}
 
-        {/* Cheering animal trio */}
-        <div className="mt-2 sm:mt-4 flex items-end justify-center gap-1 sm:gap-3">
-          <WorldCharacter
-            character={leftMascot}
-            animated={progress.effectsEnabled}
-            className="h-20 w-20 sm:h-24 sm:w-24 -rotate-6 translate-y-1"
-          />
-          <WorldCharacter
-            character={mainMascot}
-            animated={progress.effectsEnabled}
-            className="h-28 w-28 sm:h-36 sm:w-36"
-          />
-          <WorldCharacter
-            character={rightMascot}
-            animated={progress.effectsEnabled}
-            className="h-20 w-20 sm:h-24 sm:w-24 rotate-6 translate-y-1"
-          />
+      {/* Subtle twinkling star accents over open sky */}
+      {progress.effectsEnabled && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {SPARKLES.map((sp, i) => (
+            <svg
+              key={i}
+              viewBox="0 0 24 24"
+              style={{
+                left: sp.left,
+                top: sp.top,
+                width: sp.size,
+                height: sp.size,
+                animationDelay: sp.delay,
+              }}
+              className="anim-world-twinkle absolute drop-shadow-[0_0_8px_rgba(255,255,255,0.95)]"
+            >
+              <path
+                d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z"
+                fill={sp.color}
+              />
+            </svg>
+          ))}
         </div>
+      )}
 
-        {/* Primary Play CTA */}
+      {/* Floating top-right utility buttons respecting safe-area insets */}
+      <div className="relative z-20 flex w-full items-center justify-end gap-2 px-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <button
+          type="button"
+          onClick={onToggleMute}
+          aria-label={progress.muted ? 'Ativar som' : 'Silenciar som'}
+          className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/80 bg-[#0369A1]/68 text-white shadow-[0_6px_16px_rgba(2,6,23,0.28)] backdrop-blur-md transition-transform hover:scale-105 hover:bg-[#0284C7]/85 active:scale-95"
+        >
+          {progress.muted ? (
+            <VolumeX className="h-4.5 w-4.5" />
+          ) : (
+            <Volume2 className="h-4.5 w-4.5" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="Configurações"
+          className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/80 bg-[#0369A1]/68 text-white shadow-[0_6px_16px_rgba(2,6,23,0.28)] backdrop-blur-md transition-transform hover:scale-105 hover:bg-[#0284C7]/85 active:scale-95"
+        >
+          <Settings className="h-4.5 w-4.5" />
+        </button>
+      </div>
+
+      {/* Bottom play controls nestled directly in the open sparkling sky beneath the clouds */}
+      <div className="relative z-20 flex w-full max-w-[460px] shrink-0 flex-col items-center gap-2.5 px-4 pb-[max(1.4rem,env(safe-area-inset-bottom))] text-center">
         <button
           type="button"
           onClick={onStart}
-          className="brass-btn group mt-3 flex min-h-[60px] items-center justify-center gap-3 rounded-[22px] px-12 py-4 text-xl sm:text-2xl font-bold tracking-wide transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white whitespace-nowrap"
+          className="candy-play-btn group flex min-h-[60px] w-full max-w-[270px] items-center justify-center gap-3 rounded-[24px] px-10 py-3.5 text-xl sm:text-2xl font-bold tracking-wide transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white whitespace-nowrap"
         >
           <Play className="h-6 w-6 fill-current transition-transform group-hover:translate-x-0.5" />
           {progress.maxUnlockedLevel > 1 ? 'Continuar' : 'Jogar'}
         </button>
 
-        <p className="mt-2.5 text-xs sm:text-sm font-semibold text-white drop-shadow-[0_2px_6px_rgba(15,23,42,0.85)]">
+        <p className="text-xs sm:text-sm font-semibold text-white drop-shadow-[0_2px_6px_rgba(3,105,161,0.95)]">
           Nível {progress.maxUnlockedLevel} de 1.000
         </p>
 
-        {/* Quiet secondary action row */}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+        <div className="flex items-center justify-center gap-2.5 pt-0.5">
           <button
             type="button"
             onClick={onOpenRanking}
-            className="flex min-h-[42px] items-center gap-1.5 rounded-[14px] border-2 border-white/60 bg-[#15243F]/78 px-4 py-2 text-xs sm:text-sm font-semibold text-[#FEF08A] shadow-lg backdrop-blur-md transition-colors hover:bg-[#1E345A]/90 whitespace-nowrap"
+            className="flex min-h-[42px] items-center gap-1.5 rounded-[16px] border-2 border-white/80 bg-[#0369A1]/78 px-4 py-2 text-xs sm:text-sm font-semibold text-[#FEF08A] shadow-lg backdrop-blur-md transition-colors hover:bg-[#0284C7]/90 whitespace-nowrap"
           >
             <Trophy className="h-4 w-4" />
             Ranking
@@ -194,7 +186,7 @@ export function TitleScreen({
           <button
             type="button"
             onClick={onOpenAccount}
-            className="flex min-h-[42px] items-center gap-1.5 rounded-[14px] border-2 border-white/60 bg-[#15243F]/78 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-lg backdrop-blur-md transition-colors hover:bg-[#1E345A]/90 whitespace-nowrap"
+            className="flex min-h-[42px] items-center gap-1.5 rounded-[16px] border-2 border-white/80 bg-[#0369A1]/78 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-lg backdrop-blur-md transition-colors hover:bg-[#0284C7]/90 whitespace-nowrap"
           >
             {authUser?.photoURL ? (
               <img
@@ -207,28 +199,6 @@ export function TitleScreen({
               <UserCircle2 className="h-4 w-4 text-[#BAE6FD]" />
             )}
             <span className="max-w-[110px] truncate">{playerLabel}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="flex min-h-[42px] items-center gap-1.5 rounded-[14px] border-2 border-white/60 bg-[#15243F]/78 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-lg backdrop-blur-md transition-colors hover:bg-[#1E345A]/90 whitespace-nowrap"
-          >
-            <Settings className="h-4 w-4" />
-            Configurações
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={progress.muted ? 'Ativar som' : 'Silenciar som'}
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] border-2 border-white/60 bg-[#15243F]/78 text-white shadow-lg backdrop-blur-md transition-colors hover:bg-[#1E345A]/90"
-          >
-            {progress.muted ? (
-              <VolumeX className="h-4 w-4" />
-            ) : (
-              <Volume2 className="h-4 w-4" />
-            )}
           </button>
         </div>
       </div>

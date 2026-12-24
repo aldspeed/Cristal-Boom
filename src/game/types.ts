@@ -6,9 +6,10 @@ export const TOTAL_LEVELS = GROUP_SIZE * TOTAL_GROUPS; // 1000 níveis!
 export type CharacterId =
   | 'auto'
   | 'raposa'
+  | 'coala'
+  | 'coruja'
   | 'gecko'
   | 'tartaruga'
-  | 'coruja'
   | 'panda'
   | 'coelho'
   | 'gato'

@@ -44,7 +44,7 @@ const BASE_BIOMES: Record<
     roadSolid: '#FFFBEB',
     roadGlow: 'rgba(254, 240, 138, 0.75)',
     badgeBg: 'bg-[#7C2D12]/82',
-    defaultMascot: 'gecko',
+    defaultMascot: 'coala',
   },
   lagoon: {
     id: 'lagoon',
@@ -54,7 +54,7 @@ const BASE_BIOMES: Record<
     roadSolid: '#F0F9FF',
     roadGlow: 'rgba(186, 230, 253, 0.78)',
     badgeBg: 'bg-[#0369A1]/82',
-    defaultMascot: 'tartaruga',
+    defaultMascot: 'coruja',
   },
   citadel: {
     id: 'citadel',

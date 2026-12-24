@@ -401,7 +401,7 @@ export function MobileBoosterBar({
                 ? key === 'hand'
                   ? 'border-[#6EE7B7] bg-[#10B981]/35 text-[#ECFDF5]'
                   : 'border-[#FEF08A] bg-[#F59E0B]/35 text-[#FFFBEB]'
-                : 'border-white/30 bg-[#182642]/82 text-[#FFFFFF]'
+                : 'border-white/55 bg-[#12457E]/82 text-[#FFFFFF] shadow-[0_3px_0_rgba(15,23,62,0.35)]'
             }`}
           >
             <div className="flex items-center gap-1">

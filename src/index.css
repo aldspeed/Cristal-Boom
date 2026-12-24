@@ -249,50 +249,146 @@
   animation: banner-in 1250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Joyful storybook gold-trimmed crystal board & glossy frosted surfaces */
+/* Joyful rainbow-sky candy crystal board & glossy frosted storybook surfaces */
+@keyframes board-rainbow-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes candy-sheen {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.22) rotate(20deg);
+    opacity: 1;
+  }
+}
+
+.anim-board-sparkle {
+  animation: candy-sheen 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
 .lapidary-frame {
-  background: linear-gradient(155deg, rgba(255, 248, 214, 0.94) 0%, rgba(251, 191, 36, 0.92) 45%, rgba(217, 119, 6, 0.92) 100%);
+  background: linear-gradient(
+    130deg,
+    #f472b6 0%,
+    #fde047 22%,
+    #4ade80 44%,
+    #38bdf8 66%,
+    #a78bfa 84%,
+    #f472b6 100%
+  );
+  background-size: 260% 260%;
+  animation: board-rainbow-shift 9s ease-in-out infinite;
+  border: 3px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 22px 54px rgba(0, 0, 0, 0.34),
-    0 0 0 3px rgba(255, 255, 255, 0.72),
-    0 0 36px rgba(253, 224, 71, 0.38),
-    inset 0 2px 4px rgba(255, 255, 255, 0.85),
-    inset 0 -3px 8px rgba(146, 64, 14, 0.45);
+    0 18px 46px rgba(14, 116, 144, 0.42),
+    0 6px 0 rgba(59, 130, 246, 0.42),
+    0 0 34px rgba(125, 211, 252, 0.5),
+    inset 0 3px 6px rgba(255, 255, 255, 0.9),
+    inset 0 -4px 10px rgba(76, 29, 149, 0.34);
+}
+
+.lapidary-frame-combo {
+  box-shadow:
+    0 18px 46px rgba(244, 114, 182, 0.5),
+    0 6px 0 rgba(217, 70, 239, 0.48),
+    0 0 42px rgba(253, 224, 71, 0.78),
+    inset 0 3px 8px rgba(255, 255, 255, 0.96),
+    inset 0 -4px 10px rgba(126, 34, 206, 0.36);
 }
 
 .lapidary-well {
   background:
-    radial-gradient(circle at 50% 35%, rgba(30, 58, 95, 0.82) 0%, rgba(15, 23, 52, 0.92) 100%);
+    radial-gradient(circle at 20% 18%, rgba(96, 165, 250, 0.38) 0%, transparent 45%),
+    radial-gradient(circle at 82% 84%, rgba(244, 114, 182, 0.28) 0%, transparent 42%),
+    linear-gradient(180deg, rgba(30, 58, 138, 0.84) 0%, rgba(49, 46, 129, 0.88) 52%, rgba(30, 64, 175, 0.86) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.72);
   box-shadow:
-    inset 0 4px 16px rgba(2, 6, 23, 0.65),
-    inset 0 0 0 2px rgba(254, 240, 138, 0.45);
+    inset 0 5px 16px rgba(15, 23, 62, 0.58),
+    inset 0 0 0 2px rgba(186, 230, 253, 0.42);
 }
 
 .gem-cell-even {
-  background-color: rgba(255, 255, 255, 0.11);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(186, 230, 253, 0.1) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .gem-cell-odd {
-  background-color: rgba(125, 211, 252, 0.045);
+  background: linear-gradient(
+    180deg,
+    rgba(196, 181, 253, 0.12) 0%,
+    rgba(30, 58, 138, 0.14) 100%
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .game-panel {
-  background: linear-gradient(165deg, rgba(24, 38, 66, 0.82) 0%, rgba(18, 29, 54, 0.88) 100%);
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(
+    165deg,
+    rgba(14, 116, 175, 0.78) 0%,
+    rgba(49, 46, 129, 0.84) 100%
+  );
+  border: 2.5px solid rgba(255, 255, 255, 0.62);
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.32),
-    0 0 0 1px rgba(253, 224, 71, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    0 16px 36px rgba(15, 23, 62, 0.34),
+    0 4px 0 rgba(30, 58, 138, 0.4),
+    inset 0 2px 1px rgba(255, 255, 255, 0.45);
+}
+
+.candy-play-btn {
+  background: linear-gradient(
+    180deg,
+    #fef08a 0%,
+    #facc15 36%,
+    #f97316 100%
+  );
+  color: #451a03;
+  border: 3px solid #ffffff;
+  box-shadow:
+    0 6px 0 #c2410c,
+    0 14px 28px rgba(3, 105, 161, 0.48),
+    inset 0 3px 2px rgba(255, 255, 255, 0.9);
+}
+
+.candy-play-btn:hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    #fef9c3 0%,
+    #fde047 38%,
+    #fb923c 100%
+  );
+}
+
+.candy-play-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.98);
+  box-shadow:
+    0 3px 0 #c2410c,
+    0 8px 18px rgba(3, 105, 161, 0.45),
+    inset 0 2px 1px rgba(255, 255, 255, 0.85);
 }
 
 .brass-btn {
   background: linear-gradient(180deg, #fef08a 0%, #facc15 45%, #f59e0b 100%);
   color: #3b1d04;
-  border: 2px solid rgba(255, 255, 255, 0.72);
+  border: 2.5px solid rgba(255, 255, 255, 0.88);
   box-shadow:
-    0 6px 18px rgba(245, 158, 11, 0.45),
-    inset 0 2px 1px rgba(255, 255, 255, 0.85),
-    inset 0 -2px 3px rgba(180, 83, 9, 0.35);
+    0 4px 0 rgba(180, 83, 9, 0.72),
+    0 8px 18px rgba(245, 158, 11, 0.42),
+    inset 0 2px 1px rgba(255, 255, 255, 0.88);
 }
 
 .brass-btn:hover:not(:disabled) {
@@ -300,7 +396,7 @@
 }
 
 .brass-btn:active:not(:disabled) {
-  transform: translateY(1px) scale(0.985);
+  transform: translateY(2px) scale(0.985);
 }
 
 @keyframes gem-glint {
@@ -653,7 +749,9 @@
   .anim-world-shoot,
   .anim-world-sunbeam,
   .anim-gem-glint,
-  .anim-rotate-phone {
+  .anim-rotate-phone,
+  .anim-board-sparkle,
+  .lapidary-frame {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
