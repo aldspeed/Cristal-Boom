@@ -3,12 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  User,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-} from 'firebase/auth';
+import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   Home,
   Map as MapIcon,
@@ -38,7 +33,11 @@ import {
 import { SettingsModal } from './components/SettingsModal';
 import { TitleScreen } from './components/TitleScreen';
 import { WorldAmbienceLayer } from './components/WorldMascots';
-import { auth, facebookProvider, googleProvider } from './firebase';
+import {
+  auth,
+  signInWithFacebookPopup,
+  signInWithGooglePopup,
+} from './firebase';
 import {
   loadCloudProgress,
   mergeProgress,
@@ -233,48 +232,99 @@ export default function App() {
     };
   }, [authReady, authUser, progress]);
 
+  const formatAuthError = useCallback(
+    (provider: 'google' | 'facebook', err: unknown): string => {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
+      const rawMsg = err instanceof Error ? err.message : String(err ?? '');
+      const label = provider === 'facebook' ? 'Facebook' : 'Google';
+      console.error(`[Auth:${label}]`, code || rawMsg, err);
+
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        rawMsg.includes('popup-closed-by-user')
+      ) {
+        return 'Janela de login fechada antes de concluir.';
+      }
+      if (
+        code === 'auth/cancelled-popup-request' ||
+        rawMsg.includes('cancelled-popup-request')
+      ) {
+        return 'Outra janela de login já estava aberta. Tente clicar novamente.';
+      }
+      if (
+        code === 'auth/popup-blocked' ||
+        rawMsg.includes('popup-blocked')
+      ) {
+        return 'O navegador bloqueou a janela de login. Permita pop-ups para este site (ou saia da tela cheia) e tente novamente.';
+      }
+      if (
+        code === 'auth/unauthorized-domain' ||
+        rawMsg.includes('unauthorized-domain')
+      ) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        return `Domínio não autorizado no Firebase (${host || 'atual'}). Adicione-o em Authentication → Settings → Authorized domains.`;
+      }
+      if (
+        code === 'auth/operation-not-allowed' ||
+        code === 'auth/configuration-not-found' ||
+        rawMsg.includes('operation-not-allowed') ||
+        rawMsg.includes('configuration-not-found')
+      ) {
+        if (provider === 'facebook') {
+          return 'O login com Facebook ainda não está ativado no Firebase. Ative em Console do Firebase → Authentication → Sign-in method → Facebook (com App ID e App Secret da Meta).';
+        }
+        return 'O login com Google não está ativado no Console do Firebase (Authentication → Sign-in method → Google).';
+      }
+      if (
+        code === 'auth/account-exists-with-different-credential' ||
+        rawMsg.includes('account-exists-with-different-credential')
+      ) {
+        return 'Este e-mail já está conectado com outro provedor. Entre usando a conta original.';
+      }
+      if (
+        code === 'auth/network-request-failed' ||
+        rawMsg.includes('network-request-failed')
+      ) {
+        return 'Sem conexão com o servidor de login. Verifique sua internet e tente novamente.';
+      }
+      if (
+        code === 'auth/web-storage-unsupported' ||
+        rawMsg.includes('web-storage-unsupported')
+      ) {
+        return 'Cookies ou armazenamento do navegador estão bloqueados. Ative-os para conectar sua conta.';
+      }
+      const suffix = code ? ` (${code})` : '';
+      return `Não foi possível entrar com ${label}${suffix}. Se estiver no celular ou em tela cheia, saia da tela cheia e permita pop-ups.`;
+    },
+    [],
+  );
+
   const handleSignInGoogle = useCallback(async () => {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGooglePopup();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed')) {
-        setAuthError('Login cancelado.');
-      } else {
-        setAuthError('Não foi possível entrar com Google. Tente novamente.');
-      }
+      setAuthError(formatAuthError('google', err));
     } finally {
       setAuthLoading(false);
     }
-  }, []);
+  }, [formatAuthError]);
 
   const handleSignInFacebook = useCallback(async () => {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      await signInWithPopup(auth, facebookProvider);
+      await signInWithFacebookPopup();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed')) {
-        setAuthError('Login cancelado.');
-      } else if (
-        msg.includes('operation-not-allowed') ||
-        msg.includes('configuration-not-found')
-      ) {
-        setAuthError(
-          'O provedor Facebook precisa ser ativado no Console do Firebase (Authentication → Sign-in method → Facebook) com o App ID e App Secret da Meta.',
-        );
-      } else {
-        setAuthError(
-          'Não foi possível conectar com Facebook agora. Verifique se o provedor está habilitado no Firebase.',
-        );
-      }
+      setAuthError(formatAuthError('facebook', err));
     } finally {
       setAuthLoading(false);
     }
-  }, []);
+  }, [formatAuthError]);
 
   const handleSignOut = useCallback(async () => {
     await signOut(auth);
@@ -1066,8 +1116,14 @@ export default function App() {
             orientation?.lock?.('portrait').catch(() => {});
             openLevelMap(progress.maxUnlockedLevel);
           }}
-          onOpenRanking={() => setSocialModal('ranking')}
-          onOpenAccount={() => setSocialModal('account')}
+          onOpenRanking={() => {
+            setAuthError(null);
+            setSocialModal('ranking');
+          }}
+          onOpenAccount={() => {
+            setAuthError(null);
+            setSocialModal('account');
+          }}
           onOpenSettings={() => {
             setAuthError(null);
             setSettingsOpen(true);
