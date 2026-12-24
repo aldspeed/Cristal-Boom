@@ -1,5 +1,5 @@
 import { Gift, Map as MapIcon, PlusCircle, RotateCcw, Star } from 'lucide-react';
-import { Boosters, CharacterId } from '../game/types';
+import { BoosterKey, Boosters, CharacterId } from '../game/types';
 import { BONUS_META, BONUS_ORDER, BonusIcon } from './BonusIcons';
 import { WorldCharacter } from './WorldMascots';
 
@@ -52,6 +52,8 @@ interface RoundSummaryModalProps {
   starsEarned: number;
   isNewRecord: boolean;
   milestoneReward: Partial<Boosters> | null;
+  unlockedBonus?: BoosterKey | null;
+  isRandomReward?: boolean;
   mascot?: Exclude<CharacterId, 'auto'>;
   effectsEnabled?: boolean;
   onNext: () => void;
@@ -67,6 +69,8 @@ export function RoundSummaryModal({
   starsEarned,
   isNewRecord,
   milestoneReward,
+  unlockedBonus = null,
+  isRandomReward = false,
   mascot = 'raposa',
   effectsEnabled = true,
   onNext,
@@ -132,20 +136,32 @@ export function RoundSummaryModal({
           <div className="mt-4 rounded-[14px] border border-[#F4D372]/45 bg-[#2A200E]/65 p-3.5">
             <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#FEF08A]">
               <Gift className="h-4 w-4 text-[#F4D372]" />
-              Recompensa de recursos bônus
+              {unlockedBonus
+                ? `Novo bônus desbloqueado: ${BONUS_META[unlockedBonus].label}!`
+                : isRandomReward
+                  ? 'Baú de bônus aleatórios!'
+                  : 'Recompensa de recursos bônus'}
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+            <div
+              className={`mt-3 grid gap-2 ${
+                rewardKeys.length === 1
+                  ? 'grid-cols-1 max-w-[140px] mx-auto'
+                  : rewardKeys.length === 2
+                    ? 'grid-cols-2 max-w-[240px] mx-auto'
+                    : 'grid-cols-3 sm:grid-cols-4'
+              }`}
+            >
               {rewardKeys.map((k) => (
                 <div
                   key={k}
                   className="flex flex-col items-center rounded-[9px] border border-white/10 bg-black/30 px-2 py-2"
                 >
-                  <BonusIcon kind={k} className="h-4 w-4" />
-                  <span className="font-mono-num mt-1 text-xs font-bold text-[#FAF7F0]">
+                  <BonusIcon kind={k} className="h-5 w-5" />
+                  <span className="font-mono-num mt-1 text-sm font-bold text-[#FAF7F0]">
                     +{milestoneReward[k]}
                   </span>
                   <span className="text-[10px] text-[#C4BEB0]">
-                    {BONUS_META[k].shortLabel}
+                    {BONUS_META[k].label}
                   </span>
                 </div>
               ))}

@@ -1,4 +1,5 @@
-import { Check, Map as MapIcon, RotateCcw, Star } from 'lucide-react';
+import { Check, Lock, Map as MapIcon, RotateCcw, Star } from 'lucide-react';
+import { getBonusUnlockLevel, isBonusUnlocked } from '../game/levels';
 import {
   BoosterKey,
   Boosters,
@@ -175,6 +176,8 @@ export function HudRailLeft({
 interface HudRailRightProps {
   combo: number;
   boosters: Boosters;
+  claimedMilestones: number[];
+  maxUnlockedLevel: number;
   activeTool: 'none' | 'hand' | 'hammer';
   isBusy: boolean;
   onUseBooster: (key: BoosterKey) => void;
@@ -185,6 +188,8 @@ interface HudRailRightProps {
 export function HudRailRight({
   combo,
   boosters,
+  claimedMilestones,
+  maxUnlockedLevel,
   activeTool,
   isBusy,
   onUseBooster,
@@ -222,18 +227,24 @@ export function HudRailRight({
 
         {BONUS_ORDER.map((key) => {
           const meta = BONUS_META[key];
-          const count = boosters[key];
+          const unlocked = isBonusUnlocked(key, claimedMilestones, maxUnlockedLevel);
+          const unlockLevel = getBonusUnlockLevel(key);
+          const count = unlocked ? boosters[key] : 0;
           const isActive = activeTool === key;
-          const disabled = isBusy || (count <= 0 && !isActive);
+          const disabled = isBusy || !unlocked || (count <= 0 && !isActive);
 
           return (
             <button
               key={key}
               type="button"
-              title={meta.description}
+              title={
+                unlocked
+                  ? meta.description
+                  : `Desbloqueia ao completar o nível ${unlockLevel}.`
+              }
               onClick={() => onUseBooster(key)}
               disabled={disabled}
-              className={`flex w-full items-center justify-between rounded-[12px] border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-35 whitespace-nowrap ${
+              className={`flex w-full items-center justify-between rounded-[12px] border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 whitespace-nowrap ${
                 isActive
                   ? key === 'hand'
                     ? 'border-[#6EE7B7] bg-[#10B981]/30 text-[#ECFDF5]'
@@ -242,13 +253,17 @@ export function HudRailRight({
               }`}
             >
               <span className="flex items-center gap-2.5 truncate">
-                <BonusIcon kind={key} className="h-4 w-4 shrink-0" />
+                {unlocked ? (
+                  <BonusIcon kind={key} className="h-4 w-4 shrink-0" />
+                ) : (
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-white/60" />
+                )}
                 <span className="truncate">
                   {isActive ? 'Cancelar' : meta.label}
                 </span>
               </span>
               <span className="font-mono-num ml-2 text-xs text-[#C7C1B2]">
-                {count}
+                {unlocked ? count : `Nív. ${unlockLevel}`}
               </span>
             </button>
           );
@@ -373,6 +388,8 @@ export function MobileHudTop({
 
 interface MobileBoosterBarProps {
   boosters: Boosters;
+  claimedMilestones: number[];
+  maxUnlockedLevel: number;
   activeTool: 'none' | 'hand' | 'hammer';
   isBusy: boolean;
   onUseBooster: (key: BoosterKey) => void;
@@ -380,6 +397,8 @@ interface MobileBoosterBarProps {
 
 export function MobileBoosterBar({
   boosters,
+  claimedMilestones,
+  maxUnlockedLevel,
   activeTool,
   isBusy,
   onUseBooster,
@@ -388,15 +407,22 @@ export function MobileBoosterBar({
     <div className="flex lg:hidden w-full max-w-[min(96vw,74dvh,620px)] items-center gap-1.5 overflow-x-auto pb-0.5">
       {BONUS_ORDER.map((key) => {
         const meta = BONUS_META[key];
-        const count = boosters[key];
+        const unlocked = isBonusUnlocked(key, claimedMilestones, maxUnlockedLevel);
+        const unlockLevel = getBonusUnlockLevel(key);
+        const count = unlocked ? boosters[key] : 0;
         const isActive = activeTool === key;
         return (
           <button
             key={key}
             type="button"
+            title={
+              unlocked
+                ? meta.description
+                : `Desbloqueia no nível ${unlockLevel}.`
+            }
             onClick={() => onUseBooster(key)}
-            disabled={isBusy || (count <= 0 && !isActive)}
-            className={`flex min-h-[48px] min-w-[60px] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[12px] border px-2 py-1 text-[10px] font-medium disabled:opacity-35 whitespace-nowrap backdrop-blur-md ${
+            disabled={isBusy || !unlocked || (count <= 0 && !isActive)}
+            className={`flex min-h-[48px] min-w-[60px] flex-1 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[12px] border px-2 py-1 text-[10px] font-medium disabled:opacity-40 whitespace-nowrap backdrop-blur-md ${
               isActive
                 ? key === 'hand'
                   ? 'border-[#6EE7B7] bg-[#10B981]/35 text-[#ECFDF5]'
@@ -405,13 +431,23 @@ export function MobileBoosterBar({
             }`}
           >
             <div className="flex items-center gap-1">
-              <BonusIcon kind={key} className="h-3.5 w-3.5" />
-              <span className="font-mono-num text-[11px] font-semibold">
-                {count}
-              </span>
+              {unlocked ? (
+                <>
+                  <BonusIcon kind={key} className="h-3.5 w-3.5" />
+                  <span className="font-mono-num text-[11px] font-semibold">
+                    {count}
+                  </span>
+                </>
+              ) : (
+                <Lock className="h-3.5 w-3.5 text-white/70" />
+              )}
             </div>
             <span className="text-[10px] text-[#C7C1B2]">
-              {isActive ? 'Sair' : meta.shortLabel}
+              {isActive
+                ? 'Sair'
+                : unlocked
+                  ? meta.shortLabel
+                  : `Nív. ${unlockLevel}`}
             </span>
           </button>
         );

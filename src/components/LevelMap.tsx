@@ -8,7 +8,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { getMilestoneReward } from '../game/levels';
+import {
+  getBonusUnlockLevel,
+  getMilestoneUnlockBonus,
+  isBonusUnlocked,
+} from '../game/levels';
 import {
   CharacterId,
   GROUP_SIZE,
@@ -322,7 +326,6 @@ const WorldSection = memo(function WorldSection({
         const completed = stars > 0;
         const isMilestone = pt.isMilestone;
         const claimed = isMilestone && milestoneClaimed;
-        const mascotOnRight = pt.x <= 300;
 
         return (
           <div
@@ -331,24 +334,10 @@ const WorldSection = memo(function WorldSection({
               left: `${(pt.x / MAP_W) * 100}%`,
               top: `${(pt.y / WORLD_H) * 100}%`,
             }}
-            className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
+            className={`absolute -translate-x-1/2 -translate-y-1/2 ${
+              isMascotSpot ? 'z-30' : 'z-20'
+            }`}
           >
-            {isMascotSpot && (
-              <div
-                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${
-                  mascotOnRight
-                    ? 'left-[calc(100%+10px)]'
-                    : 'right-[calc(100%+10px)]'
-                }`}
-              >
-                <WorldCharacter
-                  character={activeMascot}
-                  animated={progress.effectsEnabled}
-                  className="h-20 w-20 sm:h-24 sm:w-24"
-                />
-              </div>
-            )}
-
             <button
               ref={
                 shouldMountCurrentRef && isCurrent
@@ -365,13 +354,15 @@ const WorldSection = memo(function WorldSection({
                   ? `Nível ${pt.level} — marco final com baú de bônus`
                   : `Nível ${pt.level}`
               }
-              className={`group flex flex-col items-center focus-visible:outline-none ${
+              className={`group relative flex flex-col items-center focus-visible:outline-none ${
                 unlocked ? 'cursor-pointer' : 'cursor-not-allowed'
               }`}
             >
               {isMilestone && (
                 <span
-                  className={`mb-1.5 flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap shadow-md ${
+                  className={`${
+                    isMascotSpot ? 'mb-2.5 sm:mb-3' : 'mb-1.5'
+                  } relative z-30 flex items-center gap-1 rounded-full border-2 px-2.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap shadow-md ${
                     claimed
                       ? 'border-[#6EE7B7] bg-[#065F46]/95 text-[#ECFDF5]'
                       : 'border-[#FEF08A] bg-[#B45309]/95 text-[#FFFBEB]'
@@ -408,7 +399,7 @@ const WorldSection = memo(function WorldSection({
                     : isMilestone
                       ? 'border-[#FEF08A]/90 bg-gradient-to-b from-[#78350F] to-[#451A03] text-[#FEF9C3] shadow-[0_8px_18px_rgba(0,0,0,0.38)]'
                       : isCurrent
-                        ? 'border-[#FFFFFF] bg-gradient-to-b from-[#FDE047] via-[#FACC15] to-[#D97706] text-[#2A1402] shadow-[0_8px_20px_rgba(0,0,0,0.35)]'
+                        ? 'border-[#FFFFFF] bg-gradient-to-b from-[#FDE047] via-[#FACC15] to-[#D97706] text-[#2A1402] shadow-[0_0_24px_rgba(253,224,71,0.75),0_8px_20px_rgba(0,0,0,0.35)]'
                         : completed
                           ? 'border-[#FFFFFF] bg-gradient-to-b from-[#34D399] to-[#059669] text-white shadow-[0_7px_16px_rgba(0,0,0,0.32)]'
                           : unlocked
@@ -416,7 +407,7 @@ const WorldSection = memo(function WorldSection({
                             : 'border-white/80 bg-[#334155]/88 text-white/85 shadow-[0_6px_14px_rgba(0,0,0,0.28)]'
                 }`}
               >
-                {isMilestone && (
+                {isMilestone && !isMascotSpot && (
                   <Crown
                     className={`absolute -top-3.5 h-6 w-6 drop-shadow ${
                       unlocked
@@ -425,7 +416,28 @@ const WorldSection = memo(function WorldSection({
                     }`}
                   />
                 )}
-                {unlocked ? (
+
+                {isMascotSpot ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 select-none ${
+                        isMilestone
+                          ? 'h-[80px] w-[80px] sm:h-[100px] sm:w-[100px]'
+                          : 'h-[72px] w-[72px] sm:h-[90px] sm:w-[90px]'
+                      }`}
+                    >
+                      <WorldCharacter
+                        character={activeMascot}
+                        animated={progress.effectsEnabled}
+                        className="h-full w-full drop-shadow-[0_12px_22px_rgba(0,0,0,0.48)]"
+                      />
+                    </span>
+                    <span className="font-mono-num absolute -bottom-2.5 left-1/2 z-30 -translate-x-1/2 rounded-full border-2 border-white bg-gradient-to-b from-[#FEF08A] via-[#FACC15] to-[#D97706] px-2.5 py-0.5 text-xs sm:text-sm font-extrabold leading-none text-[#2A1402] shadow-[0_4px_10px_rgba(0,0,0,0.42)] whitespace-nowrap">
+                      {pt.level}
+                    </span>
+                  </>
+                ) : unlocked ? (
                   <span
                     className={`font-mono-num font-bold leading-none ${
                       isMilestone
@@ -450,7 +462,11 @@ const WorldSection = memo(function WorldSection({
               </span>
 
               {unlocked && !isMilestone && (
-                <span className="mt-1 flex items-center gap-0.5 rounded-full bg-black/45 px-1.5 py-0.5 backdrop-blur-sm">
+                <span
+                  className={`${
+                    isMascotSpot ? 'mt-4' : 'mt-1'
+                  } relative z-20 flex items-center gap-0.5 rounded-full bg-black/45 px-1.5 py-0.5 backdrop-blur-sm`}
+                >
                   {[1, 2, 3].map((s) => (
                     <Star
                       key={s}
@@ -524,11 +540,10 @@ export function LevelMap({
     (Math.min(TOTAL_GROUPS - 1, Math.floor((currentLevel - 1) / GROUP_SIZE)) +
       1) *
     GROUP_SIZE;
-  const reward = useMemo(
-    () => getMilestoneReward(currentWorldEnd),
+  const nextUnlockBonus = useMemo(
+    () => getMilestoneUnlockBonus(currentWorldEnd),
     [currentWorldEnd],
   );
-  const rewardEntries = BONUS_ORDER.filter((k) => (reward[k] ?? 0) > 0);
 
   const stopInertia = useCallback(() => {
     if (inertiaRafRef.current !== null) {
@@ -767,26 +782,48 @@ export function LevelMap({
       {/* Ultra-slim floating bottom dock (safe-area aware, no heavy bar) */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:flex-row sm:items-end sm:justify-between sm:px-5">
         <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto rounded-[14px] border border-white/35 bg-[#15243F]/68 px-2.5 py-1.5 backdrop-blur-md">
-          {BONUS_ORDER.map((k) => (
-            <div
-              key={k}
-              title={`${BONUS_META[k].label}: ${progress.inventory[k]}`}
-              className="flex shrink-0 items-center gap-1 rounded-[8px] bg-black/28 px-2 py-1"
-            >
-              <BonusIcon kind={k} className="h-3.5 w-3.5" />
-              <span className="font-mono-num text-xs font-semibold text-[#F4F1EA]">
-                {progress.inventory[k]}
-              </span>
-            </div>
-          ))}
-          <span className="hidden xl:inline-flex items-center gap-1 pl-2 text-[11px] text-[#FEF08A]">
+          {BONUS_ORDER.map((k) => {
+            const unlocked = isBonusUnlocked(
+              k,
+              progress.claimedMilestones,
+              progress.maxUnlockedLevel,
+            );
+            const unlockLvl = getBonusUnlockLevel(k);
+            return (
+              <div
+                key={k}
+                title={
+                  unlocked
+                    ? `${BONUS_META[k].label}: ${progress.inventory[k]}`
+                    : `${BONUS_META[k].label}: desbloqueia no nível ${unlockLvl}`
+                }
+                className={`flex shrink-0 items-center gap-1 rounded-[8px] px-2 py-1 ${
+                  unlocked ? 'bg-black/28' : 'bg-black/20 opacity-50'
+                }`}
+              >
+                {unlocked ? (
+                  <>
+                    <BonusIcon kind={k} className="h-3.5 w-3.5" />
+                    <span className="font-mono-num text-xs font-semibold text-[#F4F1EA]">
+                      {progress.inventory[k]}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="h-3 w-3 text-white/75" />
+                    <span className="font-mono-num text-[10px] font-medium text-white/75">
+                      {unlockLvl}
+                    </span>
+                  </>
+                )}
+              </div>
+            );
+          })}
+          <span className="hidden xl:inline-flex items-center gap-1 pl-2 text-[11px] text-[#FEF08A] whitespace-nowrap">
             <Gift className="h-3.5 w-3.5" />
-            Prêmio {currentWorldEnd}:{' '}
-            {rewardEntries
-              .map((k) => `+${reward[k]} ${BONUS_META[k].shortLabel}`)
-              .slice(0, 3)
-              .join(', ')}
-            ...
+            {nextUnlockBonus
+              ? `Nív. ${currentWorldEnd}: Desbloqueia +3 ${BONUS_META[nextUnlockBonus].label}`
+              : `Nív. ${currentWorldEnd}: Bônus aleatórios!`}
           </span>
         </div>
 

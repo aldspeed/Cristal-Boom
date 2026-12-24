@@ -1,11 +1,15 @@
+import { isBonusUnlocked } from './levels';
 import {
+  BONUS_UNLOCK_ORDER,
   Boosters,
   CharacterId,
   DEFAULT_BOOSTERS,
+  STARTER_BONUSES,
   SavedProgress,
 } from './types';
 
 const STORAGE_KEY = 'lapidario_match3_v2';
+const STARTER_FLAG_KEY = 'cristal_boom_starter_v1';
 
 const VALID_CHARACTERS: CharacterId[] = [
   'auto',
@@ -65,20 +69,38 @@ export function loadProgress(): SavedProgress {
     const charId = VALID_CHARACTERS.includes(parsed.characterId as CharacterId)
       ? (parsed.characterId as CharacterId)
       : 'auto';
+    const claimedMilestones = Array.isArray(parsed.claimedMilestones)
+      ? parsed.claimedMilestones.filter((n): n is number => typeof n === 'number')
+      : [];
+    const maxUnlockedLevel =
+      typeof parsed.maxUnlockedLevel === 'number' && parsed.maxUnlockedLevel >= 1
+        ? Math.min(1000, parsed.maxUnlockedLevel)
+        : 1;
+    const rawInventory = sanitizeInventory(parsed.inventory);
+    const inventory: Boosters = { ...rawInventory };
+    for (const key of BONUS_UNLOCK_ORDER) {
+      if (!isBonusUnlocked(key, claimedMilestones, maxUnlockedLevel)) {
+        inventory[key] = 0;
+      }
+    }
+    const starterGranted = window.localStorage.getItem(STARTER_FLAG_KEY) === '1';
+    if (!starterGranted) {
+      if (STARTER_BONUSES.every((k) => inventory[k] === 0)) {
+        for (const k of STARTER_BONUSES) {
+          inventory[k] = DEFAULT_BOOSTERS[k];
+        }
+      }
+      window.localStorage.setItem(STARTER_FLAG_KEY, '1');
+    }
     return {
       highScore: typeof parsed.highScore === 'number' ? parsed.highScore : 0,
-      maxUnlockedLevel:
-        typeof parsed.maxUnlockedLevel === 'number' && parsed.maxUnlockedLevel >= 1
-          ? Math.min(1000, parsed.maxUnlockedLevel)
-          : 1,
+      maxUnlockedLevel,
       levelStars:
         parsed.levelStars && typeof parsed.levelStars === 'object'
           ? parsed.levelStars
           : {},
-      claimedMilestones: Array.isArray(parsed.claimedMilestones)
-        ? parsed.claimedMilestones.filter((n): n is number => typeof n === 'number')
-        : [],
-      inventory: sanitizeInventory(parsed.inventory),
+      claimedMilestones,
+      inventory,
       muted: Boolean(parsed.muted),
       musicEnabled:
         typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : true,

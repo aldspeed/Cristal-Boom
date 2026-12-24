@@ -262,7 +262,7 @@ export const WorldCharacter = memo(function WorldCharacter({
         draggable={false}
         referrerPolicy="no-referrer"
         onError={() => setFailedSrc(sprite.src)}
-        className={`${className} ${animCls} object-contain drop-shadow-[0_8px_14px_rgba(15,23,62,0.42)] select-none`}
+        className={`${className} ${animCls} max-w-none object-contain drop-shadow-[0_8px_14px_rgba(15,23,62,0.42)] select-none`}
       />
     );
   }

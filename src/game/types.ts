@@ -198,14 +198,32 @@ export type BoosterKey =
 
 export type Boosters = Record<BoosterKey, number>;
 
+export const STARTER_BONUSES: BoosterKey[] = ['hint', 'bomb', 'hammer'];
+
+export const BONUS_UNLOCK_ORDER: BoosterKey[] = [
+  'hint',
+  'bomb',
+  'hammer',
+  'hand',
+  'shuffle',
+  'extraMoves',
+  'prism',
+];
+
+export interface MilestoneRewardResult {
+  reward: Partial<Boosters>;
+  unlockedBonus: BoosterKey | null;
+  isRandom: boolean;
+}
+
 export const DEFAULT_BOOSTERS: Boosters = {
-  hand: 3,
-  bomb: 2,
+  hint: 3,
+  bomb: 3,
   hammer: 3,
-  prism: 1,
-  extraMoves: 2,
-  shuffle: 3,
-  hint: 4,
+  hand: 0,
+  shuffle: 0,
+  extraMoves: 0,
+  prism: 0,
 };
 
 export interface SavedProgress {

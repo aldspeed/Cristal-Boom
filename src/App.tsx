@@ -61,8 +61,9 @@ import {
 import {
   getGroupIndex,
   getLevelConfig,
-  getMilestoneReward,
+  isBonusUnlocked,
   isMilestoneLevel,
+  rollMilestoneReward,
 } from './game/levels';
 import { sound } from './game/sound';
 import { loadProgress, saveProgress } from './game/storage';
@@ -74,6 +75,7 @@ import {
   FloatingText,
   GameState,
   LevelConfig,
+  MilestoneRewardResult,
   MoveHint,
   ObjectiveProgress,
   SavedProgress,
@@ -133,7 +135,8 @@ export default function App() {
   const [score, setScore] = useState<number>(0);
   const [movesBonus, setMovesBonus] = useState<number>(0);
   const [isNewRecord, setIsNewRecord] = useState<boolean>(false);
-  const [earnedReward, setEarnedReward] = useState<Partial<Boosters> | null>(null);
+  const [earnedMilestone, setEarnedMilestone] =
+    useState<MilestoneRewardResult | null>(null);
   const [objectives, setObjectives] = useState<ObjectiveProgress[]>(() =>
     buildObjectives(config),
   );
@@ -404,7 +407,7 @@ export default function App() {
       setScore(0);
       setMovesBonus(0);
       setIsNewRecord(false);
-      setEarnedReward(null);
+      setEarnedMilestone(null);
       setObjectives(buildObjectives(nextCfg));
       setCombo(0);
       setActiveTool('none');
@@ -466,25 +469,24 @@ export default function App() {
       setScore(finalScore);
       setIsNewRecord(finalScore > progress.highScore);
 
-      let grantedReward: Partial<Boosters> | null = null;
-      if (
+      const shouldGrantMilestone =
         isMilestoneLevel(cfg.level) &&
-        !progress.claimedMilestones.includes(cfg.level)
-      ) {
-        grantedReward = getMilestoneReward(cfg.level);
-      }
-      setEarnedReward(grantedReward);
+        !progress.claimedMilestones.includes(cfg.level);
+      const rolledMilestone = shouldGrantMilestone
+        ? rollMilestoneReward(cfg.level)
+        : null;
+      setEarnedMilestone(rolledMilestone);
 
       persist((prev) => {
         const nextStars = { ...prev.levelStars };
         nextStars[cfg.level] = Math.max(nextStars[cfg.level] ?? 0, stars);
         const alreadyClaimed = prev.claimedMilestones.includes(cfg.level);
-        const shouldGrant = isMilestoneLevel(cfg.level) && !alreadyClaimed;
-        const reward = shouldGrant ? getMilestoneReward(cfg.level) : null;
+        const grantNow = shouldGrantMilestone && !alreadyClaimed && rolledMilestone;
         const nextInventory: Boosters = { ...prev.inventory };
-        if (reward) {
-          (Object.keys(reward) as BoosterKey[]).forEach((k) => {
-            nextInventory[k] = (nextInventory[k] ?? 0) + (reward[k] ?? 0);
+        if (grantNow) {
+          (Object.keys(rolledMilestone.reward) as BoosterKey[]).forEach((k) => {
+            nextInventory[k] =
+              (nextInventory[k] ?? 0) + (rolledMilestone.reward[k] ?? 0);
           });
         }
         return {
@@ -495,7 +497,7 @@ export default function App() {
             Math.max(prev.maxUnlockedLevel, cfg.level + 1),
           ),
           levelStars: nextStars,
-          claimedMilestones: shouldGrant
+          claimedMilestones: grantNow
             ? [...prev.claimedMilestones, cfg.level]
             : prev.claimedMilestones,
           inventory: nextInventory,
@@ -792,6 +794,16 @@ export default function App() {
       sound.unlock();
 
       // Toggle targeting tools
+      if (
+        !isBonusUnlocked(
+          key,
+          progress.claimedMilestones,
+          progress.maxUnlockedLevel,
+        )
+      ) {
+        return;
+      }
+
       if (key === 'hand' || key === 'hammer') {
         if (activeTool === key) {
           setActiveTool('none');
@@ -879,7 +891,9 @@ export default function App() {
       isBusy,
       movesLeft,
       objectives,
+      progress.claimedMilestones,
       progress.inventory,
+      progress.maxUnlockedLevel,
       runCascadeLoop,
       score,
       showBanner,
@@ -889,14 +903,29 @@ export default function App() {
   );
 
   const handleRescueExtraMoves = useCallback(() => {
-    if (progress.inventory.extraMoves <= 0) return;
+    if (
+      !isBonusUnlocked(
+        'extraMoves',
+        progress.claimedMilestones,
+        progress.maxUnlockedLevel,
+      ) ||
+      progress.inventory.extraMoves <= 0
+    ) {
+      return;
+    }
     sound.unlock();
     sound.playSpecialCreate();
     spendBooster('extraMoves', 1);
     setMovesLeft(5);
     setGameState('PLAYING');
     showBanner('+5 Jogadas!');
-  }, [progress.inventory.extraMoves, showBanner, spendBooster]);
+  }, [
+    progress.claimedMilestones,
+    progress.inventory.extraMoves,
+    progress.maxUnlockedLevel,
+    showBanner,
+    spendBooster,
+  ]);
 
   const handleToggleMute = useCallback(() => {
     sound.unlock();
@@ -1185,6 +1214,8 @@ export default function App() {
           <HudRailRight
             combo={combo}
             boosters={progress.inventory}
+            claimedMilestones={progress.claimedMilestones}
+            maxUnlockedLevel={progress.maxUnlockedLevel}
             activeTool={activeTool}
             isBusy={isBusy || gameState !== 'PLAYING'}
             onUseBooster={(key) => void handleUseBooster(key)}
@@ -1194,6 +1225,8 @@ export default function App() {
 
           <MobileBoosterBar
             boosters={progress.inventory}
+            claimedMilestones={progress.claimedMilestones}
+            maxUnlockedLevel={progress.maxUnlockedLevel}
             activeTool={activeTool}
             isBusy={isBusy || gameState !== 'PLAYING'}
             onUseBooster={(key) => void handleUseBooster(key)}
@@ -1218,7 +1251,9 @@ export default function App() {
           movesBonus={movesBonus}
           starsEarned={starsEarned}
           isNewRecord={isNewRecord}
-          milestoneReward={earnedReward}
+          milestoneReward={earnedMilestone?.reward ?? null}
+          unlockedBonus={earnedMilestone?.unlockedBonus ?? null}
+          isRandomReward={earnedMilestone?.isRandom ?? false}
           mascot={activeMascot}
           effectsEnabled={progress.effectsEnabled}
           onNext={() =>
@@ -1236,7 +1271,15 @@ export default function App() {
           levelNumber={config.level}
           score={score}
           highScore={progress.highScore}
-          extraMovesCount={progress.inventory.extraMoves}
+          extraMovesCount={
+            isBonusUnlocked(
+              'extraMoves',
+              progress.claimedMilestones,
+              progress.maxUnlockedLevel,
+            )
+              ? progress.inventory.extraMoves
+              : 0
+          }
           onUseExtraMoves={handleRescueExtraMoves}
           onRetry={() => startLevel(levelNum)}
           onMap={() => openLevelMap(levelNum)}

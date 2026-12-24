@@ -7,7 +7,7 @@ import {
   Shuffle,
   Sparkles,
 } from 'lucide-react';
-import { BoosterKey } from '../game/types';
+import { BONUS_UNLOCK_ORDER, BoosterKey } from '../game/types';
 
 export interface BonusMeta {
   key: BoosterKey;
@@ -17,15 +17,7 @@ export interface BonusMeta {
   iconColor: string;
 }
 
-export const BONUS_ORDER: BoosterKey[] = [
-  'hand',
-  'bomb',
-  'hammer',
-  'prism',
-  'extraMoves',
-  'shuffle',
-  'hint',
-];
+export const BONUS_ORDER: BoosterKey[] = BONUS_UNLOCK_ORDER;
 
 export const BONUS_META: Record<BoosterKey, BonusMeta> = {
   hand: {

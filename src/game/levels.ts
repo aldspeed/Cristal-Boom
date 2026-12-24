@@ -1,10 +1,14 @@
 import {
   BOARD_SIZE,
+  BONUS_UNLOCK_ORDER,
+  BoosterKey,
   Boosters,
   GEM_COLORS,
   GROUP_SIZE,
   LevelConfig,
   LevelObjective,
+  MilestoneRewardResult,
+  STARTER_BONUSES,
   TOTAL_LEVELS,
 } from './types';
 
@@ -179,17 +183,110 @@ export function getGroupIndex(level: number): number {
   return Math.max(0, Math.floor((Math.min(TOTAL_LEVELS, level) - 1) / GROUP_SIZE));
 }
 
-export function getMilestoneReward(level: number): Partial<Boosters> {
+const LOCKED_BONUS_ORDER: BoosterKey[] = BONUS_UNLOCK_ORDER.filter(
+  (k) => !STARTER_BONUSES.includes(k),
+);
+
+export function getBonusUnlockLevel(key: BoosterKey): number {
+  if (STARTER_BONUSES.includes(key)) return 0;
+  const idx = LOCKED_BONUS_ORDER.indexOf(key);
+  return idx >= 0 ? (idx + 1) * GROUP_SIZE : GROUP_SIZE;
+}
+
+export function isBonusUnlocked(
+  key: BoosterKey,
+  claimedMilestones: number[],
+  maxUnlockedLevel: number,
+): boolean {
+  if (STARTER_BONUSES.includes(key)) return true;
+  const unlockLevel = getBonusUnlockLevel(key);
+  return (
+    claimedMilestones.includes(unlockLevel) || maxUnlockedLevel > unlockLevel
+  );
+}
+
+export function getMilestoneUnlockBonus(level: number): BoosterKey | null {
   const tier = Math.max(1, Math.floor(level / GROUP_SIZE));
+  if (tier >= 1 && tier <= LOCKED_BONUS_ORDER.length) {
+    return LOCKED_BONUS_ORDER[tier - 1];
+  }
+  return null;
+}
+
+export function getMilestoneReward(level: number): Partial<Boosters> {
+  const unlockBonus = getMilestoneUnlockBonus(level);
+  if (unlockBonus) {
+    return { [unlockBonus]: 3 };
+  }
+  return {};
+}
+
+export function rollMilestoneReward(level: number): MilestoneRewardResult {
+  const tier = Math.max(1, Math.floor(level / GROUP_SIZE));
+  const unlockBonus = getMilestoneUnlockBonus(level);
+  if (unlockBonus) {
+    return {
+      reward: { [unlockBonus]: 3 },
+      unlockedBonus: unlockBonus,
+      isRandom: false,
+    };
+  }
+
+  // All bonuses unlocked: award random bonuses every world milestone
+  const rolls = tier >= 20 ? 6 : tier >= 12 ? 5 : 4;
+  const reward: Partial<Boosters> = {};
+  for (let i = 0; i < rolls; i++) {
+    const key =
+      BONUS_UNLOCK_ORDER[Math.floor(Math.random() * BONUS_UNLOCK_ORDER.length)];
+    reward[key] = (reward[key] ?? 0) + 1;
+  }
   return {
-    hand: tier >= 5 ? 3 : 2,
-    bomb: tier >= 4 ? 3 : 2,
-    hammer: 2,
-    prism: tier >= 2 ? 2 : 1,
-    extraMoves: tier >= 3 ? 2 : 1,
-    shuffle: 2,
-    hint: 2,
+    reward,
+    unlockedBonus: null,
+    isRandom: true,
   };
+}
+
+function smallDiamondIce(): number[][] {
+  return makeIce([
+    [2, 3, 1], [2, 4, 1],
+    [3, 2, 1], [3, 3, 1], [3, 4, 1], [3, 5, 1],
+    [4, 2, 1], [4, 3, 1], [4, 4, 1], [4, 5, 1],
+    [5, 3, 1], [5, 4, 1],
+  ]);
+}
+
+function gentleCrossIce(): number[][] {
+  const coords: Array<[number, number, number]> = [];
+  for (let i = 2; i <= 5; i++) {
+    coords.push([3, i, 1]);
+    coords.push([4, i, 1]);
+    coords.push([i, 3, 1]);
+    coords.push([i, 4, 1]);
+  }
+  return makeIce(coords);
+}
+
+function ringSingleIce(): number[][] {
+  const coords: Array<[number, number, number]> = [];
+  for (let r = 1; r <= 6; r++) {
+    for (let c = 1; c <= 6; c++) {
+      if (r === 1 || r === 6 || c === 1 || c === 6) {
+        coords.push([r, c, 1]);
+      }
+    }
+  }
+  return makeIce(coords);
+}
+
+function frameSingleIce(): number[][] {
+  const coords: Array<[number, number, number]> = [];
+  for (let r = 2; r <= 5; r++) {
+    for (let c = 2; c <= 5; c++) {
+      coords.push([r, c, 1]);
+    }
+  }
+  return makeIce(coords);
 }
 
 export function getLevelConfig(rawLevel: number): LevelConfig {
@@ -198,29 +295,30 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
   const groupIdx = getGroupIndex(level);
   const posInGroup = ((level - 1) % GROUP_SIZE) + 1;
 
+  // Hand-tuned welcoming opening levels (very easy & fun)
   if (level === 1) {
     return {
       level: 1,
       title: 'Primeiro Corte',
-      moves: 18,
-      colorCount: 5,
-      starThresholds: [1200, 2400, 3800],
+      moves: 26,
+      colorCount: 4,
+      starThresholds: [900, 1700, 2600],
       objectives: [
-        { type: 'color', color: 'rubi', target: 14 },
-        { type: 'color', color: 'esmeralda', target: 14 },
+        { type: 'color', color: 'rubi', target: 10 },
+        { type: 'color', color: 'esmeralda', target: 10 },
       ],
       iceMap: emptyIce(),
       isMilestone: false,
     };
   }
   if (level === 2) {
-    const iceMap = rectIce(3, 2, 4, 5, 1);
+    const iceMap = rectIce(3, 3, 4, 4, 1);
     return {
       level: 2,
       title: 'Vitral Central',
-      moves: 20,
-      colorCount: 5,
-      starThresholds: [1600, 3000, 4800],
+      moves: 26,
+      colorCount: 4,
+      starThresholds: [1000, 1850, 2800],
       objectives: [{ type: 'ice', target: countIce(iceMap) }],
       iceMap,
       isMilestone: false,
@@ -230,55 +328,159 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
     return {
       level: 3,
       title: 'Trama Dourada',
-      moves: 22,
-      colorCount: 5,
-      starThresholds: [2000, 3600, 5400],
+      moves: 26,
+      colorCount: 4,
+      starThresholds: [1100, 2000, 3000],
       objectives: [
-        { type: 'color', color: 'topazio', target: 16 },
-        { type: 'color', color: 'safira', target: 16 },
+        { type: 'color', color: 'topazio', target: 12 },
+        { type: 'color', color: 'safira', target: 12 },
       ],
       iceMap: emptyIce(),
       isMilestone: false,
     };
   }
 
-  const patterns = [
-    () => emptyIce(),
-    () => cornersIce(1),
-    () => diamondIce(1),
-    () => crossIce(1),
-    () => checkerIce(),
-    () => twinPillarsIce(),
-    () => ringIce(),
-    () => frameDoubleIce(),
-    () => diagonalIce(),
+  // Smooth multi-tier progression from level 4 to 1000:
+  // Tier 0 (1–20): Bem facinho (4–5 colors, no double ice, generous moves)
+  // Tier 1 (21–40): Fácil (5 colors, light single-layer ice)
+  // Tier 2 (41–100): Médio-leve (5–6 colors, classic patterns)
+  // Tier 3 (101–200): Intermediário (mostly 6 colors, double-layer patterns)
+  // Tier 4 (201–500): Desafiador (6 colors, denser ice + dual objectives)
+  // Tier 5 (501–1000): Mestre (6 colors, tight tactical moves & rich ice)
+  const tier =
+    level <= 20
+      ? 0
+      : level <= 40
+        ? 1
+        : level <= 100
+          ? 2
+          : level <= 200
+            ? 3
+            : level <= 500
+              ? 4
+              : 5;
+
+  const patternsByTier: Array<Array<() => number[][]>> = [
+    [
+      () => emptyIce(),
+      () => rectIce(3, 2, 4, 5, 1),
+      () => rectIce(2, 3, 5, 4, 1),
+      () => emptyIce(),
+      () => smallDiamondIce(),
+    ],
+    [
+      () => emptyIce(),
+      () => smallDiamondIce(),
+      () => cornersIce(1),
+      () => gentleCrossIce(),
+      () => frameSingleIce(),
+    ],
+    [
+      () => emptyIce(),
+      () => cornersIce(1),
+      () => diamondIce(1),
+      () => crossIce(1),
+      () => ringSingleIce(),
+      () => twinPillarsIce(),
+    ],
+    [
+      () => cornersIce(1),
+      () => diamondIce(1),
+      () => crossIce(1),
+      () => checkerIce(),
+      () => twinPillarsIce(),
+      () => ringIce(),
+      () => frameDoubleIce(),
+      () => diagonalIce(),
+    ],
+    [
+      () => diamondIce(1),
+      () => crossIce(1),
+      () => checkerIce(),
+      () => twinPillarsIce(),
+      () => ringIce(),
+      () => frameDoubleIce(),
+      () => diagonalIce(),
+    ],
+    [
+      () => checkerIce(),
+      () => twinPillarsIce(),
+      () => ringIce(),
+      () => frameDoubleIce(),
+      () => diagonalIce(),
+      () => crownMilestoneIce(),
+    ],
   ];
 
+  const tierPatterns = patternsByTier[tier];
   const iceMap = milestone
-    ? crownMilestoneIce()
-    : patterns[(level * 3 + groupIdx * 2) % patterns.length]();
+    ? tier === 0
+      ? smallDiamondIce()
+      : tier === 1
+        ? frameSingleIce()
+        : crownMilestoneIce()
+    : tierPatterns[(level * 3 + groupIdx * 2) % tierPatterns.length]();
+
   const iceCount = countIce(iceMap);
+
   const colorCount =
-    posInGroup <= 3 && groupIdx === 0 ? 5 : level % 4 === 0 ? 5 : 6;
+    tier === 0
+      ? level <= 6
+        ? 4
+        : 5
+      : tier === 1
+        ? level % 5 === 0
+          ? 6
+          : 5
+        : tier === 2
+          ? level % 3 === 0
+            ? 5
+            : 6
+          : tier === 3
+            ? level % 5 === 0
+              ? 5
+              : 6
+            : 6;
+
   const primaryColor = GEM_COLORS[(level * 2 + groupIdx) % colorCount];
   const secondaryColor = GEM_COLORS[(level * 2 + groupIdx + 2) % colorCount];
 
-  // Smooth plateauing difficulty across levels 1..1000 so high levels remain fair and fun
-  const scaled = Math.min(1, level / 300);
+  // Difficulty scale 0 → 1 across levels 1..1000
+  const scaled = Math.min(1, (level - 1) / 999);
+  const earlyScaled = Math.min(1, level / 120);
+
   const objectives: LevelObjective[] = [];
   if (milestone) {
     objectives.push({ type: 'ice', target: iceCount });
-    objectives.push({
-      type: 'color',
-      color: primaryColor,
-      target: Math.round(20 + scaled * 18),
-    });
-  } else if (iceCount > 0 && level % 3 === 0) {
+    if (tier >= 1) {
+      objectives.push({
+        type: 'color',
+        color: primaryColor,
+        target: Math.round(12 + earlyScaled * 12 + scaled * 16),
+      });
+    }
+  } else if (tier === 0) {
+    // Keep World 1 delightfully easy with single simple objectives
+    if (iceCount > 0) {
+      objectives.push({ type: 'ice', target: iceCount });
+    } else {
+      objectives.push({
+        type: 'color',
+        color: primaryColor,
+        target: Math.round(10 + (level / 20) * 6),
+      });
+      objectives.push({
+        type: 'color',
+        color: secondaryColor,
+        target: Math.round(9 + (level / 20) * 6),
+      });
+    }
+  } else if (iceCount > 0 && ((tier >= 4 && level % 2 === 0) || level % 3 === 0)) {
     objectives.push({ type: 'ice', target: iceCount });
     objectives.push({
       type: 'color',
       color: primaryColor,
-      target: Math.round(14 + scaled * 16),
+      target: Math.round(11 + earlyScaled * 10 + scaled * 14),
     });
   } else if (iceCount > 0) {
     objectives.push({ type: 'ice', target: iceCount });
@@ -286,16 +488,33 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
     objectives.push({
       type: 'color',
       color: primaryColor,
-      target: Math.round(16 + scaled * 18),
+      target: Math.round(14 + earlyScaled * 10 + scaled * 16),
     });
     objectives.push({
       type: 'color',
       color: secondaryColor,
-      target: Math.round(15 + scaled * 17),
+      target: Math.round(13 + earlyScaled * 10 + scaled * 15),
     });
   }
 
-  const baseStar = Math.round(1800 + Math.min(level, 400) * 18 + (milestone ? 1200 : 0));
+  // Generous moves early, gradually tighter on higher worlds while remaining fair
+  const moves = milestone
+    ? Math.max(24, 30 - tier)
+    : tier === 0
+      ? Math.max(24, 28 - Math.floor(posInGroup / 6))
+      : tier === 1
+        ? Math.max(22, 26 - (posInGroup % 3))
+        : tier === 2
+          ? Math.max(21, 25 - (posInGroup % 4))
+          : tier === 3
+            ? Math.max(20, 24 - (posInGroup % 4))
+            : tier === 4
+              ? Math.max(19, 23 - (posInGroup % 4))
+              : Math.max(18, 22 - (posInGroup % 4));
+
+  const baseStar = Math.round(
+    1100 + Math.min(level, 100) * 14 + Math.max(0, level - 100) * 5 + (milestone ? 500 + tier * 250 : 0),
+  );
   const title =
     level === TOTAL_LEVELS
       ? 'Coroa dos Mil Níveis'
@@ -306,9 +525,7 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
   return {
     level,
     title,
-    moves: milestone
-      ? 30 + (groupIdx >= 5 ? 2 : 0)
-      : Math.max(20, Math.min(30, 22 + Math.floor(posInGroup / 4))),
+    moves,
     colorCount,
     starThresholds: [
       baseStar,

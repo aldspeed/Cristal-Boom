@@ -244,6 +244,16 @@ export function GameBoard({
             const swapDelta = isSwapTarget(r, c);
             const isEven = (r + c) % 2 === 0;
 
+            const isIdleShimmer =
+              tile !== null &&
+              effectsEnabled &&
+              !isClearing &&
+              !swapDelta &&
+              tile.dropRows === 0 &&
+              !tile.justCreated &&
+              !isSelected &&
+              !isHint;
+
             const wrapperStyle: CSSProperties & {
               '--drop-offset'?: string;
               '--drop-duration'?: string;
@@ -260,6 +270,8 @@ export function GameBoard({
                 360,
                 190 + tile.dropRows * 38,
               )}ms`;
+            } else if (isIdleShimmer) {
+              wrapperStyle.animationDelay = `${((r * 11 + c * 7) % 19) * 0.32}s`;
             }
 
             return (
@@ -330,12 +342,16 @@ export function GameBoard({
                               ? 'anim-gem-selected'
                               : isHint
                                 ? 'anim-gem-hint'
-                                : ''
+                                : isIdleShimmer
+                                  ? 'anim-gem-idle-shimmer'
+                                  : ''
                     } ${swapAnim?.invalid && swapDelta ? 'anim-invalid-wiggle' : ''}`}
                   >
                     <GemIcon
                       color={tile.color}
                       special={tile.special}
+                      glitterSeed={r * 8 + c}
+                      animated={effectsEnabled}
                       className="h-full w-full drop-shadow-[0_5px_6px_rgba(0,0,0,0.68)]"
                     />
                   </span>
@@ -343,6 +359,16 @@ export function GameBoard({
               </button>
             );
           }),
+        )}
+
+        {/* Soft diagonal crystal gloss sweep across the board */}
+        {effectsEnabled && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[15] overflow-hidden rounded-[18px]"
+          >
+            <div className="anim-board-sheen absolute -top-1/2 left-0 h-[200%] w-[42%] bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+          </div>
         )}
 
         {/* Canvas particles, beams, shockwaves, and lightning */}

@@ -5,85 +5,146 @@ interface GemIconProps {
   color: GemColor;
   special?: SpecialType;
   className?: string;
+  glitterSeed?: number;
+  animated?: boolean;
 }
 
 /**
- * Tiny twinkling 4-point star glint placed over the upper facet of each gem
- * so the board constantly shimmers without washing out the gem color.
+ * Twinkling 4-point star glint placed over the upper facet of each gem.
  */
 function StarGlint({
   cx,
   cy,
-  size = 5.5,
+  size = 6,
   delay = '0s',
+  color = '#FFFFFF',
+  animated = true,
 }: {
   cx: number;
   cy: number;
   size?: number;
   delay?: string;
+  color?: string;
+  animated?: boolean;
 }) {
   const s = size;
-  const i = size * 0.28;
+  const i = size * 0.26;
   return (
     <polygon
       points={`${cx},${cy - s} ${cx + i},${cy - i} ${cx + s},${cy} ${cx + i},${cy + i} ${cx},${cy + s} ${cx - i},${cy + i} ${cx - s},${cy} ${cx - i},${cy - i}`}
-      fill="#FFFFFF"
-      style={{ animationDelay: delay }}
-      className="anim-gem-glint pointer-events-none"
+      fill={color}
+      style={animated ? { animationDelay: delay } : undefined}
+      className={
+        animated
+          ? 'anim-gem-glint pointer-events-none'
+          : 'pointer-events-none opacity-90'
+      }
     />
   );
 }
 
 /**
- * Rich, deeply shaded, glossy SVG gemstones with distinct silhouettes
- * (colorblind-friendly), crisp tinted dark outlines, vibrant inner glow,
- * and subtle twinkling sparkles. Slot `perola` renders as a vivid juicy
- * tangerine orange gem (`Laranja`) clearly separated from yellow Topázio.
+ * Playful fairy-dust glitter specks ("porpurina") inside each toy crystal so
+ * the whole board shimmers organically without washing out gem colors.
+ */
+function GlitterDust({
+  seed = 0,
+  tint = '#FFFFFF',
+  animated = true,
+  points,
+}: {
+  seed?: number;
+  tint?: string;
+  animated?: boolean;
+  points: Array<[number, number, number]>;
+}) {
+  return (
+    <g className="pointer-events-none">
+      {points.map(([x, y, r], idx) => {
+        const d = `${((seed * 0.37 + idx * 0.73) % 2.4).toFixed(2)}s`;
+        return (
+          <circle
+            key={idx}
+            cx={x}
+            cy={y}
+            r={r}
+            fill={idx % 2 === 0 ? '#FFFFFF' : tint}
+            style={animated ? { animationDelay: d } : undefined}
+            className={animated ? 'anim-gem-dust' : 'opacity-75'}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
+/**
+ * Adorable, plump, child-friendly faceted toy crystals inspired by the
+ * Cristal Boom cover art — unmistakable silhouettes (colorblind-friendly),
+ * rich high-contrast shading (so every piece pops, including juicy orange
+ * `Laranja`), glossy candy reflections, twinkling stars, and glitter dust.
  */
 export const GemIcon = memo(function GemIcon({
   color,
   special = 'none',
   className = 'w-full h-full',
+  glitterSeed = 0,
+  animated = true,
 }: GemIconProps) {
   const uid = useId().replace(/:/g, '');
+  const baseDelay = `${((glitterSeed * 0.41) % 2.8).toFixed(2)}s`;
+  const secondDelay = `${(((glitterSeed + 5) * 0.53) % 2.8).toFixed(2)}s`;
 
   if (special === 'prisma') {
     return (
       <svg
         viewBox="0 0 64 64"
-        className={`${className} drop-shadow-[0_0_12px_rgba(253,224,71,0.75)]`}
+        className={`${className} drop-shadow-[0_0_14px_rgba(253,224,71,0.88)]`}
         aria-label="Prisma Solar"
       >
         <defs>
           <radialGradient id={`${uid}-pc`} cx="45%" cy="38%" r="60%">
             <stop offset="0%" stopColor="#FFFFFF" />
             <stop offset="38%" stopColor="#FEF08A" />
-            <stop offset="72%" stopColor="#F59E0B" />
-            <stop offset="100%" stopColor="#BE185D" />
+            <stop offset="72%" stopColor="#F472B6" />
+            <stop offset="100%" stopColor="#6D28D9" />
           </radialGradient>
         </defs>
-        <circle cx="32" cy="32" r="27" fill="#FDE047" fillOpacity="0.22" />
-        <g className="anim-prisma-spin" style={{ transformOrigin: '32px 32px' }}>
+        <circle cx="32" cy="32" r="28" fill="#FEF08A" fillOpacity="0.28" />
+        <g
+          className={animated ? 'anim-prisma-spin' : ''}
+          style={{ transformOrigin: '32px 32px' }}
+        >
           <polygon
-            points="32,3 38,19 55,12 46,28 62,32 46,38 55,54 38,46 32,61 26,46 9,54 18,38 2,32 18,28 9,12 26,19"
+            points="32,2 38,18 55,10 46,27 62,32 46,38 55,54 38,46 32,62 26,46 9,54 18,38 2,32 18,27 9,10 26,18"
             fill={`url(#${uid}-pc)`}
-            stroke="#451A03"
-            strokeWidth="2.1"
+            stroke="#3B0764"
+            strokeWidth="2.2"
             strokeLinejoin="round"
           />
-          <polygon points="32,3 38,19 32,32 26,19" fill="#E11D48" fillOpacity="0.88" />
-          <polygon points="55,12 46,28 32,32 38,19" fill="#059669" fillOpacity="0.88" />
-          <polygon points="62,32 46,38 32,32 46,28" fill="#2563EB" fillOpacity="0.92" />
-          <polygon points="55,54 38,46 32,32 46,38" fill="#9333EA" fillOpacity="0.88" />
-          <polygon points="32,61 26,46 32,32 38,46" fill="#F97316" fillOpacity="0.86" />
-          <polygon points="9,54 18,38 32,32 26,46" fill="#0284C7" fillOpacity="0.88" />
-          <polygon points="2,32 18,28 32,32 18,38" fill="#10B981" fillOpacity="0.88" />
-          <polygon points="9,12 26,19 32,32 18,28" fill="#FACC15" fillOpacity="0.92" />
+          <polygon points="32,2 38,18 32,32 26,18" fill="#F43F5E" fillOpacity="0.92" />
+          <polygon points="55,10 46,27 32,32 38,18" fill="#22C55E" fillOpacity="0.92" />
+          <polygon points="62,32 46,38 32,32 46,27" fill="#38BDF8" fillOpacity="0.94" />
+          <polygon points="55,54 38,46 32,32 46,38" fill="#A855F7" fillOpacity="0.92" />
+          <polygon points="32,62 26,46 32,32 38,46" fill="#FB923C" fillOpacity="0.9" />
+          <polygon points="9,54 18,38 32,32 26,46" fill="#0EA5E9" fillOpacity="0.92" />
+          <polygon points="2,32 18,27 32,32 18,38" fill="#10B981" fillOpacity="0.92" />
+          <polygon points="9,10 26,18 32,32 18,27" fill="#FDE047" fillOpacity="0.95" />
         </g>
-        <circle cx="32" cy="32" r="11.5" fill="#FFFBEB" stroke="#92400E" strokeWidth="2.3" />
-        <circle cx="28" cy="28" r="4.2" fill="#FFFFFF" />
-        <StarGlint cx={20} cy={17} size={5.2} delay="0.2s" />
-        <StarGlint cx={46} cy={47} size={4.4} delay="1.4s" />
+        <circle cx="32" cy="32" r="12" fill="#FFFFFF" stroke="#92400E" strokeWidth="2.4" />
+        <circle cx="28" cy="28" r="4.5" fill="#FEF08A" />
+        <StarGlint cx={18} cy={15} size={6} delay="0.1s" animated={animated} />
+        <StarGlint cx={48} cy={49} size={5.2} delay="1.1s" animated={animated} />
+        <GlitterDust
+          seed={glitterSeed}
+          tint="#FEF08A"
+          animated={animated}
+          points={[
+            [49, 17, 1.8],
+            [14, 46, 1.6],
+            [32, 9, 1.5],
+          ]}
+        />
       </svg>
     );
   }
@@ -91,55 +152,55 @@ export const GemIcon = memo(function GemIcon({
   return (
     <svg
       viewBox="0 0 64 64"
-      className={`${className} ${special === 'bomb' ? 'anim-bomb-pulse' : ''}`}
+      className={`${className} ${special === 'bomb' && animated ? 'anim-bomb-pulse' : ''}`}
       aria-hidden="true"
     >
       <defs>
         {color === 'rubi' && (
-          <radialGradient id={`${uid}-g`} cx="34%" cy="24%" r="78%">
-            <stop offset="0%" stopColor="#FDA4AF" />
-            <stop offset="28%" stopColor="#E11D48" />
-            <stop offset="70%" stopColor="#9F1239" />
+          <radialGradient id={`${uid}-g`} cx="35%" cy="24%" r="78%">
+            <stop offset="0%" stopColor="#FBCFE8" />
+            <stop offset="28%" stopColor="#F43F5E" />
+            <stop offset="70%" stopColor="#BE123C" />
             <stop offset="100%" stopColor="#4C0519" />
           </radialGradient>
         )}
         {color === 'esmeralda' && (
-          <radialGradient id={`${uid}-g`} cx="34%" cy="24%" r="78%">
-            <stop offset="0%" stopColor="#86EFAC" />
-            <stop offset="28%" stopColor="#10B981" />
+          <radialGradient id={`${uid}-g`} cx="35%" cy="24%" r="78%">
+            <stop offset="0%" stopColor="#BBF7D0" />
+            <stop offset="28%" stopColor="#22C55E" />
             <stop offset="70%" stopColor="#047857" />
             <stop offset="100%" stopColor="#022C22" />
           </radialGradient>
         )}
         {color === 'safira' && (
-          <radialGradient id={`${uid}-g`} cx="34%" cy="24%" r="78%">
-            <stop offset="0%" stopColor="#93C5FD" />
+          <radialGradient id={`${uid}-g`} cx="35%" cy="24%" r="78%">
+            <stop offset="0%" stopColor="#BAE6FD" />
             <stop offset="28%" stopColor="#2563EB" />
-            <stop offset="70%" stopColor="#1E40AF" />
+            <stop offset="70%" stopColor="#1D4ED8" />
             <stop offset="100%" stopColor="#0F172A" />
           </radialGradient>
         )}
         {color === 'topazio' && (
-          <radialGradient id={`${uid}-g`} cx="34%" cy="24%" r="78%">
+          <radialGradient id={`${uid}-g`} cx="35%" cy="24%" r="78%">
             <stop offset="0%" stopColor="#FEF9C3" />
-            <stop offset="28%" stopColor="#FACC15" />
+            <stop offset="30%" stopColor="#FACC15" />
             <stop offset="72%" stopColor="#D97706" />
             <stop offset="100%" stopColor="#78350F" />
           </radialGradient>
         )}
         {color === 'ametista' && (
-          <radialGradient id={`${uid}-g`} cx="34%" cy="24%" r="78%">
-            <stop offset="0%" stopColor="#E9D5FF" />
-            <stop offset="28%" stopColor="#9333EA" />
-            <stop offset="72%" stopColor="#6B21A8" />
+          <radialGradient id={`${uid}-g`} cx="35%" cy="24%" r="78%">
+            <stop offset="0%" stopColor="#F5D0FE" />
+            <stop offset="30%" stopColor="#A855F7" />
+            <stop offset="72%" stopColor="#7E22CE" />
             <stop offset="100%" stopColor="#2E1065" />
           </radialGradient>
         )}
         {color === 'perola' && (
-          <radialGradient id={`${uid}-g`} cx="34%" cy="24%" r="78%">
-            <stop offset="0%" stopColor="#FED7AA" />
-            <stop offset="28%" stopColor="#F97316" />
-            <stop offset="70%" stopColor="#C2410C" />
+          <radialGradient id={`${uid}-g`} cx="35%" cy="24%" r="78%">
+            <stop offset="0%" stopColor="#FFEDD5" />
+            <stop offset="26%" stopColor="#FB923C" />
+            <stop offset="68%" stopColor="#EA580C" />
             <stop offset="100%" stopColor="#7C2D12" />
           </radialGradient>
         )}
@@ -157,183 +218,308 @@ export const GemIcon = memo(function GemIcon({
             cx="32"
             cy="32"
             r="29"
-            fill="rgba(251, 191, 36, 0.25)"
+            fill="rgba(253, 224, 71, 0.28)"
             stroke={`url(#${uid}-gold)`}
-            strokeWidth="3.2"
+            strokeWidth="3.4"
           />
           <circle
             cx="32"
             cy="32"
             r="25"
             fill="none"
-            stroke="#FEF08A"
-            strokeWidth="1.4"
+            stroke="#FFFFFF"
+            strokeWidth="1.6"
             strokeDasharray="3.5 3.5"
           />
         </g>
       )}
 
-      {/* 1. Rubi — Deep Crimson Cushion Octagon */}
+      {/* 1. Rubi — Plump Glossy Toy Heart Crystal (Coração!) */}
       {color === 'rubi' && (
         <g>
-          <polygon
-            points="20,8 44,8 56,20 56,44 44,56 20,56 8,44 8,20"
+          <path
+            d="M32 56 C32 56 7 40 7 22.5 C7 13.5 14 7.5 22 7.5 C26.8 7.5 30.3 10.2 32 13.8 C33.7 10.2 37.2 7.5 42 7.5 C50 7.5 57 13.5 57 22.5 C57 40 32 56 32 56 Z"
             fill={`url(#${uid}-g)`}
-            stroke="#4C0519"
+            stroke="#500724"
             strokeWidth="2.8"
             strokeLinejoin="round"
           />
-          <polygon
-            points="23,16 41,16 48,23 48,41 41,48 23,48 16,41 16,23"
+          {/* Faceted inner heart gleam */}
+          <path
+            d="M32 47 C32 47 14 35.5 14 23 C14 17.5 18 14 22.5 14 C26.5 14 30 16.5 32 20.5 C34 16.5 37.5 14 41.5 14 C46 14 50 17.5 50 23 C50 35.5 32 47 32 47 Z"
             fill="#FFFFFF"
-            fillOpacity="0.14"
+            fillOpacity="0.16"
             stroke="#FECDD3"
-            strokeOpacity="0.65"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
+            strokeOpacity="0.72"
+            strokeWidth="1.3"
           />
-          <polygon points="22,16 36,16 22,32 17,24" fill="#FFFFFF" fillOpacity="0.56" />
-          <polygon points="44,56 56,44 48,41 41,48" fill="#000000" fillOpacity="0.28" />
-          <polygon points="20,56 44,56 41,48 23,48" fill="#000000" fillOpacity="0.22" />
-          <StarGlint cx={21} cy={18} size={5.2} delay="0.1s" />
+          {/* Candy specular highlight */}
+          <ellipse
+            cx="21"
+            cy="19"
+            rx="6.2"
+            ry="3.6"
+            transform="rotate(-32 21 19)"
+            fill="#FFFFFF"
+            fillOpacity="0.78"
+          />
+          <circle cx="17" cy="26" r="2.2" fill="#FFFFFF" fillOpacity="0.65" />
+          {/* Cute dark shade on bottom-right curve */}
+          <path
+            d="M52 29 Q47 42 32 53 Q41 44 47 34 Z"
+            fill="#4C0519"
+            fillOpacity="0.28"
+          />
+          <GlitterDust
+            seed={glitterSeed}
+            tint="#FBCFE8"
+            animated={animated}
+            points={[
+              [43, 21, 1.8],
+              [26, 36, 1.5],
+              [39, 34, 1.3],
+            ]}
+          />
+          <StarGlint cx={44} cy={17} size={5.8} delay={baseDelay} animated={animated} />
+          <StarGlint cx={21} cy={32} size={3.6} delay={secondDelay} color="#FFE4E6" animated={animated} />
         </g>
       )}
 
-      {/* 2. Esmeralda — Rich Jewel Emerald Cut */}
+      {/* 2. Esmeralda — Chubby Cover-Art Diamond Crystal (Diamante Verde!) */}
       {color === 'esmeralda' && (
         <g>
           <polygon
-            points="20,6 44,6 52,14 52,50 44,58 20,58 12,50 12,14"
+            points="17,10 47,10 58,24 32,57 6,24"
             fill={`url(#${uid}-g)`}
             stroke="#022C22"
             strokeWidth="2.8"
             strokeLinejoin="round"
           />
-          <polygon
-            points="22,14 42,14 45,17 45,47 42,50 22,50 19,47 19,17"
-            fill="#FFFFFF"
-            fillOpacity="0.14"
-            stroke="#A7F3D0"
-            strokeOpacity="0.65"
+          {/* Glossy crown table */}
+          <polygon points="21,13 43,13 48,23 16,23" fill="#FFFFFF" fillOpacity="0.34" />
+          {/* Center light ridge */}
+          <polygon points="16,23 32,57 48,23" fill="#FFFFFF" fillOpacity="0.14" />
+          {/* Left bright facet */}
+          <polygon points="6,24 16,23 32,57" fill="#BBF7D0" fillOpacity="0.25" />
+          {/* Right deep facet */}
+          <polygon points="48,23 58,24 32,57" fill="#022C22" fillOpacity="0.3" />
+          {/* Crisp crystal facet lines */}
+          <path
+            d="M6 24 L58 24 M17 10 L16 23 L32 57 M47 10 L48 23 L32 57 M26 10 L26 23 M38 10 L38 23"
+            fill="none"
+            stroke="#D1FAE5"
+            strokeOpacity="0.58"
             strokeWidth="1.2"
-            strokeLinejoin="round"
           />
-          <polygon points="22,14 38,14 25,34 19,24" fill="#FFFFFF" fillOpacity="0.55" />
-          <polygon points="20,58 44,58 42,50 22,50" fill="#000000" fillOpacity="0.26" />
-          <polygon points="52,50 44,58 42,50 45,47" fill="#000000" fillOpacity="0.3" />
-          <StarGlint cx={43} cy={15} size={5.2} delay="0.9s" />
+          <ellipse cx="22" cy="17" rx="5.5" ry="2.6" transform="rotate(-14 22 17)" fill="#FFFFFF" fillOpacity="0.72" />
+          <GlitterDust
+            seed={glitterSeed}
+            tint="#BBF7D0"
+            animated={animated}
+            points={[
+              [42, 31, 1.8],
+              [22, 33, 1.5],
+              [33, 44, 1.4],
+            ]}
+          />
+          <StarGlint cx={19} cy={16} size={6} delay={baseDelay} animated={animated} />
+          <StarGlint cx={46} cy={27} size={4} delay={secondDelay} color="#DCFCE7" animated={animated} />
         </g>
       )}
 
-      {/* 3. Safira — Deep Royal Sapphire Teardrop */}
+      {/* 3. Safira — Plump Candy Teardrop Crystal (Gotinha Azul!) */}
       {color === 'safira' && (
         <g>
           <path
-            d="M32 5 C32 5 54 27 54 40 C54 52.5 44.2 58 32 58 C19.8 58 10 52.5 10 40 C10 27 32 5 32 5 Z"
+            d="M32 5 C32 5 55 26 55 40 C55 52.5 44.8 59 32 59 C19.2 59 9 52.5 9 40 C9 26 32 5 32 5 Z"
             fill={`url(#${uid}-g)`}
             stroke="#0F172A"
             strokeWidth="2.8"
             strokeLinejoin="round"
           />
+          {/* Inner glossy cushion droplet */}
           <path
-            d="M32 14 C32 14 45 30 45 39.5 C45 47.4 39.2 51.5 32 51.5 C24.8 51.5 19 47.4 19 39.5 C19 30 32 14 32 14 Z"
+            d="M32 13 C32 13 46.5 29 46.5 39.5 C46.5 47.8 40 52 32 52 C24 52 17.5 47.8 17.5 39.5 C17.5 29 32 13 32 13 Z"
             fill="#FFFFFF"
-            fillOpacity="0.14"
-            stroke="#BFDBFE"
-            strokeOpacity="0.65"
-            strokeWidth="1.2"
+            fillOpacity="0.16"
+            stroke="#BAE6FD"
+            strokeOpacity="0.72"
+            strokeWidth="1.3"
           />
-          <path d="M31 15 C23 26 19 35 20 42 L28 36 Z" fill="#FFFFFF" fillOpacity="0.58" />
-          <path d="M18 46 Q32 58 47 45 Q38 56 32 56 Q24 56 18 46 Z" fill="#000000" fillOpacity="0.28" />
-          <StarGlint cx={24} cy={29} size={5} delay="1.7s" />
+          {/* Glossy curved reflection */}
+          <path
+            d="M27 18 C20 27 17 34 18 41 C20 40 23 36 25 32 Z"
+            fill="#FFFFFF"
+            fillOpacity="0.78"
+          />
+          <circle cx="21" cy="44" r="2.3" fill="#FFFFFF" fillOpacity="0.6" />
+          <path
+            d="M19 48 Q32 58 47 46 Q38 55 32 55 Q25 55 19 48 Z"
+            fill="#0F172A"
+            fillOpacity="0.32"
+          />
+          <GlitterDust
+            seed={glitterSeed}
+            tint="#BAE6FD"
+            animated={animated}
+            points={[
+              [42, 34, 1.8],
+              [33, 25, 1.4],
+              [35, 45, 1.5],
+            ]}
+          />
+          <StarGlint cx={40} cy={27} size={5.8} delay={baseDelay} animated={animated} />
+          <StarGlint cx={25} cy={38} size={3.6} delay={secondDelay} color="#E0F2FE" animated={animated} />
         </g>
       )}
 
-      {/* 4. Topázio — Rich Sunny Canary-Gold Diamond */}
+      {/* 4. Topázio — Chubby Rounded 5-Point Star Crystal (Estrela Dourada!) */}
       {color === 'topazio' && (
         <g>
-          <polygon
-            points="32,5 58,32 32,59 6,32"
+          <path
+            d="M32 5 L39.5 21.5 L57.5 23.5 L44.2 35.8 L48 53.5 L32 44.5 L16 53.5 L19.8 35.8 L6.5 23.5 L24.5 21.5 Z"
             fill={`url(#${uid}-g)`}
             stroke="#713F12"
-            strokeWidth="2.8"
+            strokeWidth="3.2"
             strokeLinejoin="round"
+            strokeLinecap="round"
           />
-          <polygon
-            points="32,15 47,32 32,49 17,32"
+          {/* Inner glowing star facet */}
+          <path
+            d="M32 14 L37.2 25.5 L49.5 26.8 L40.4 35.2 L43 47.2 L32 41 L21 47.2 L23.6 35.2 L14.5 26.8 L26.8 25.5 Z"
             fill="#FFFFFF"
-            fillOpacity="0.18"
-            stroke="#FEF08A"
-            strokeOpacity="0.72"
+            fillOpacity="0.22"
+            stroke="#FEF9C3"
+            strokeOpacity="0.82"
             strokeWidth="1.2"
             strokeLinejoin="round"
           />
-          <polygon points="32,15 42,27 23,32 17,32" fill="#FFFFFF" fillOpacity="0.62" />
-          <polygon points="58,32 32,59 32,49 47,32" fill="#78350F" fillOpacity="0.32" />
-          <polygon points="6,32 32,59 32,49 17,32" fill="#92400E" fillOpacity="0.22" />
-          <StarGlint cx={32} cy={17} size={5.4} delay="2.3s" />
+          <polygon points="32,14 26.8,25.5 14.5,26.8 32,32" fill="#FFFFFF" fillOpacity="0.54" />
+          <ellipse cx="26" cy="24" rx="4.2" ry="2.2" transform="rotate(-24 26 24)" fill="#FFFFFF" fillOpacity="0.8" />
+          <GlitterDust
+            seed={glitterSeed}
+            tint="#FEF9C3"
+            animated={animated}
+            points={[
+              [42, 31, 1.8],
+              [22, 41, 1.5],
+              [39, 43, 1.3],
+            ]}
+          />
+          <StarGlint cx={32} cy={14} size={6} delay={baseDelay} animated={animated} />
+          <StarGlint cx={47} cy={26} size={3.6} delay={secondDelay} color="#FEF9C3" animated={animated} />
         </g>
       )}
 
-      {/* 5. Ametista — Deep Royal Violet Hexagon */}
+      {/* 5. Ametista — Cute Plump Candy Flower Crystal (Florzinha Roxa!) */}
       {color === 'ametista' && (
         <g>
-          <polygon
-            points="32,5 55,18.5 55,45.5 32,59 9,45.5 9,18.5"
-            fill={`url(#${uid}-g)`}
-            stroke="#2E1065"
-            strokeWidth="2.8"
-            strokeLinejoin="round"
+          {/* 5 plump rounded crystal petals */}
+          {[0, 72, 144, 216, 288].map((deg) => (
+            <ellipse
+              key={deg}
+              cx="32"
+              cy="17"
+              rx="11.2"
+              ry="13"
+              transform={`rotate(${deg} 32 32)`}
+              fill={`url(#${uid}-g)`}
+              stroke="#2E1065"
+              strokeWidth="2.6"
+            />
+          ))}
+          {/* Re-fill plump inner body smoothly so outline wraps outer petals */}
+          {[0, 72, 144, 216, 288].map((deg) => (
+            <ellipse
+              key={`in-${deg}`}
+              cx="32"
+              cy="18"
+              rx="9.4"
+              ry="11"
+              transform={`rotate(${deg} 32 32)`}
+              fill={`url(#${uid}-g)`}
+            />
+          ))}
+          {/* Glowing faceted lavender center jewel */}
+          <circle
+            cx="32"
+            cy="32"
+            r="11.5"
+            fill="#F5D0FE"
+            stroke="#581C87"
+            strokeWidth="2.1"
           />
-          <polygon
-            points="32,14 46,22.5 46,41.5 32,50 18,41.5 18,22.5"
-            fill="#FFFFFF"
-            fillOpacity="0.15"
-            stroke="#E9D5FF"
-            strokeOpacity="0.68"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
+          <circle cx="32" cy="32" r="7.5" fill="#FFFFFF" fillOpacity="0.65" />
+          <ellipse cx="29" cy="28.5" rx="3.8" ry="2.2" transform="rotate(-24 29 28.5)" fill="#FFFFFF" />
+          <GlitterDust
+            seed={glitterSeed}
+            tint="#F5D0FE"
+            animated={animated}
+            points={[
+              [21, 16, 1.7],
+              [48, 28, 1.6],
+              [25, 48, 1.5],
+            ]}
           />
-          <polygon points="32,14 41,20 22,35 18,22.5" fill="#FFFFFF" fillOpacity="0.56" />
-          <polygon points="55,45.5 32,59 32,50 46,41.5" fill="#000000" fillOpacity="0.28" />
-          <polygon points="9,45.5 32,59 32,50 18,41.5" fill="#000000" fillOpacity="0.2" />
-          <StarGlint cx={21} cy={22} size={5.2} delay="0.6s" />
+          <StarGlint cx={22} cy={19} size={5.6} delay={baseDelay} animated={animated} />
+          <StarGlint cx={43} cy={43} size={3.8} delay={secondDelay} color="#F5D0FE" animated={animated} />
         </g>
       )}
 
-      {/* 6. Laranja (key: perola) — Juicy Deep Tangerine Round Orb */}
+      {/* 6. Laranja (key: perola) — Juicy Shaded Citrus Candy Orb (Bolinha Brilhante!) */}
       {color === 'perola' && (
         <g>
           <circle
             cx="32"
             cy="32"
-            r="23.5"
+            r="24"
             fill={`url(#${uid}-g)`}
             stroke="#5A1E05"
-            strokeWidth="2.8"
+            strokeWidth="2.9"
           />
+          {/* Inner glossy candy cushion + playful citrus star sparkle facet */}
           <circle
             cx="32"
             cy="32"
-            r="16.5"
+            r="17.5"
             fill="#FFFFFF"
-            fillOpacity="0.12"
-            stroke="#FDBA74"
-            strokeOpacity="0.62"
-            strokeWidth="1.2"
+            fillOpacity="0.14"
+            stroke="#FED7AA"
+            strokeOpacity="0.7"
+            strokeWidth="1.3"
           />
-          <path d="M18 46 Q32 58 48 44 Q38 54 32 54 Q24 54 18 46 Z" fill="#431407" fillOpacity="0.34" />
+          {/* Playful white cute candy swirl gleam */}
+          <path
+            d="M22 25 C22 18 32 16 36 21"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeOpacity="0.45"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <path d="M17 45 Q32 58 49 43 Q39 54 32 54 Q24 54 17 45 Z" fill="#431407" fillOpacity="0.34" />
           <ellipse
-            cx="23"
-            cy="20"
-            rx="8.5"
-            ry="5"
-            transform="rotate(-30 23 20)"
+            cx="22.5"
+            cy="19.5"
+            rx="8.2"
+            ry="4.8"
+            transform="rotate(-32 22.5 19.5)"
             fill="#FFFFFF"
-            fillOpacity="0.65"
+            fillOpacity="0.78"
           />
-          <circle cx="40" cy="42" r="3" fill="#FED7AA" fillOpacity="0.36" />
-          <StarGlint cx={43} cy={19} size={5.2} delay="1.2s" />
+          <circle cx="17" cy="27" r="2.2" fill="#FFFFFF" fillOpacity="0.6" />
+          <GlitterDust
+            seed={glitterSeed}
+            tint="#FFEDD5"
+            animated={animated}
+            points={[
+              [42, 41, 1.9],
+              [44, 24, 1.5],
+              [26, 44, 1.5],
+            ]}
+          />
+          <StarGlint cx={43} cy={19} size={5.8} delay={baseDelay} animated={animated} />
+          <StarGlint cx={24} cy={38} size={3.6} delay={secondDelay} color="#FFEDD5" animated={animated} />
         </g>
       )}
 
@@ -348,7 +534,7 @@ export const GemIcon = memo(function GemIcon({
             rx="6"
             fill={`url(#${uid}-gold)`}
             stroke="#451A03"
-            strokeWidth="1.9"
+            strokeWidth="2"
           />
           <polyline
             points="16,28.5 9,32 16,35.5"
@@ -366,7 +552,7 @@ export const GemIcon = memo(function GemIcon({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <line x1="20" y1="32" x2="44" y2="32" stroke="#FFFFFF" strokeWidth="1.8" strokeDasharray="3.5 3" />
+          <line x1="20" y1="32" x2="44" y2="32" stroke="#FFFFFF" strokeWidth="1.9" strokeDasharray="3.5 3" />
         </g>
       )}
 
@@ -381,7 +567,7 @@ export const GemIcon = memo(function GemIcon({
             rx="6"
             fill={`url(#${uid}-gold)`}
             stroke="#451A03"
-            strokeWidth="1.9"
+            strokeWidth="2"
           />
           <polyline
             points="28.5,16 32,9 35.5,16"
@@ -399,7 +585,7 @@ export const GemIcon = memo(function GemIcon({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <line x1="32" y1="20" x2="32" y2="44" stroke="#FFFFFF" strokeWidth="1.8" strokeDasharray="3.5 3" />
+          <line x1="32" y1="20" x2="32" y2="44" stroke="#FFFFFF" strokeWidth="1.9" strokeDasharray="3.5 3" />
         </g>
       )}
 
@@ -410,7 +596,7 @@ export const GemIcon = memo(function GemIcon({
             points="32,18 35.8,28.2 46,32 35.8,35.8 32,46 28.2,35.8 18,32 28.2,28.2"
             fill="#FFFFFF"
             stroke="#78350F"
-            strokeWidth="1.7"
+            strokeWidth="1.8"
             strokeLinejoin="round"
           />
         </g>
@@ -427,14 +613,14 @@ export function IceIcon({ className = 'w-6 h-6' }: { className?: string }) {
         y="2.5"
         width="27"
         height="27"
-        rx="6"
+        rx="7"
         fill="#BAE6FD"
-        fillOpacity="0.55"
+        fillOpacity="0.62"
         stroke="#FFFFFF"
-        strokeWidth="2.2"
+        strokeWidth="2.3"
       />
       <path d="M6 13 L13 6 M18 26 L26 18 M6 23 L23 6" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.92" />
-      <rect x="8" y="8" width="16" height="16" rx="3" fill="none" stroke="#E0F2FE" strokeOpacity="0.7" strokeWidth="1.2" />
+      <rect x="8" y="8" width="16" height="16" rx="4" fill="none" stroke="#E0F2FE" strokeOpacity="0.72" strokeWidth="1.2" />
     </svg>
   );
 }

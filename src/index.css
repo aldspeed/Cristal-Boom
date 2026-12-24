@@ -401,21 +401,80 @@
 
 @keyframes gem-glint {
   0%,
-  72%,
+  56%,
   100% {
-    opacity: 0.28;
-    transform: scale(0.75) rotate(0deg);
+    opacity: 0.22;
+    transform: scale(0.55) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.32) rotate(22deg);
   }
   84% {
-    opacity: 1;
-    transform: scale(1.22) rotate(18deg);
+    opacity: 0.45;
+    transform: scale(0.8) rotate(36deg);
+  }
+}
+
+@keyframes gem-glitter-dot {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: scale(0.65);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes gem-idle-pop {
+  0%,
+  88%,
+  100% {
+    transform: scale(1);
+  }
+  94% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes board-sheen-sweep {
+  0%,
+  62% {
+    transform: translate3d(-150%, 0, 0) rotate(26deg);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.42;
+  }
+  86% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(380%, 0, 0) rotate(26deg);
+    opacity: 0;
   }
 }
 
 .anim-gem-glint {
-  animation: gem-glint 3.6s ease-in-out infinite;
+  animation: gem-glint 2.8s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.anim-gem-dust {
+  animation: gem-glitter-dot 2.1s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-gem-idle-shimmer {
+  animation: gem-idle-pop 5.5s ease-in-out infinite;
+}
+
+.anim-board-sheen {
+  animation: board-sheen-sweep 7.5s ease-in-out infinite;
 }
 
 @keyframes world-bob {
@@ -749,6 +808,9 @@
   .anim-world-shoot,
   .anim-world-sunbeam,
   .anim-gem-glint,
+  .anim-gem-dust,
+  .anim-gem-idle-shimmer,
+  .anim-board-sheen,
   .anim-rotate-phone,
   .anim-board-sparkle,
   .lapidary-frame {
