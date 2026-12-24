@@ -98,7 +98,8 @@ export function AuthRankingModal({
         setEntries(res.entries);
         setFriendIds(res.friendIds);
       }
-    } catch {
+    } catch (err) {
+      console.error('[Ranking]', err);
       setRankError('Não foi possível carregar o ranking agora.');
     } finally {
       setLoadingRank(false);
@@ -125,24 +126,38 @@ export function AuthRankingModal({
   const handleAddFriend = async () => {
     if (!user) return;
     setFriendFeedback(null);
-    const status = await addFriendByUid(user.uid, friendCodeInput);
-    if (status === 'added') {
-      setFriendCodeInput('');
-      setFriendFeedback('Amigo adicionado ao ranking!');
-      void loadRankings();
-    } else if (status === 'self') {
-      setFriendFeedback('Você não pode adicionar seu próprio código.');
-    } else if (status === 'not_found') {
-      setFriendFeedback('Jogador não encontrado. Peça para ele entrar primeiro.');
-    } else {
-      setFriendFeedback('Código inválido.');
+    try {
+      const status = await addFriendByUid(user.uid, friendCodeInput);
+      if (status === 'added') {
+        setFriendCodeInput('');
+        setFriendFeedback('Amigo adicionado ao ranking!');
+        void loadRankings();
+      } else if (status === 'already_added') {
+        setFriendCodeInput('');
+        setFriendFeedback('Este amigo já está no seu ranking!');
+        void loadRankings();
+      } else if (status === 'self') {
+        setFriendFeedback('Você não pode adicionar seu próprio código.');
+      } else if (status === 'not_found') {
+        setFriendFeedback('Jogador não encontrado. Peça para ele entrar primeiro.');
+      } else {
+        setFriendFeedback('Código inválido.');
+      }
+    } catch (err) {
+      console.error('[Ranking:AddFriend]', err);
+      setFriendFeedback('Não foi possível adicionar este amigo agora.');
     }
   };
 
   const handleRemoveFriend = async (fId: string) => {
     if (!user) return;
-    await removeFriendByUid(user.uid, fId);
-    void loadRankings();
+    try {
+      await removeFriendByUid(user.uid, fId);
+      void loadRankings();
+    } catch (err) {
+      console.error('[Ranking:RemoveFriend]', err);
+      setFriendFeedback('Não foi possível remover este amigo agora.');
+    }
   };
 
   return (

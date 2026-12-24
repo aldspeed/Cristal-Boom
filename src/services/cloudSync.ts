@@ -228,6 +228,7 @@ export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
   try {
     const q = query(
       collection(db, path),
+      where('maxUnlockedLevel', '>=', 1),
       orderBy('maxUnlockedLevel', 'desc'),
       limit(50),
     );
@@ -266,16 +267,18 @@ export async function fetchFacebookAndFriendsLeaderboard(
 
   const map = new Map<string, LeaderboardEntry>();
 
-  // 1) All players connected via Facebook
+  // 1) Players connected via Facebook (single-field query matching rules)
   try {
     const fbQ = query(
       collection(db, 'leaderboard'),
-      where('provider', '==', 'facebook'),
-      limit(50),
+      where('maxUnlockedLevel', '>=', 1),
+      orderBy('maxUnlockedLevel', 'desc'),
+      limit(100),
     );
     const fbSnap = await getDocs(fbQ);
     fbSnap.forEach((docSnap) => {
       const d = docSnap.data();
+      if (d.provider !== 'facebook') return;
       map.set(docSnap.id, {
         uid: String(d.uid || docSnap.id),
         displayName: String(d.displayName || 'Jogador'),
@@ -288,7 +291,7 @@ export async function fetchFacebookAndFriendsLeaderboard(
       });
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'leaderboard');
+    console.warn('[Ranking] Could not list Facebook leaderboard entries:', error);
   }
 
   // 2) Explicitly added friends + self
@@ -326,12 +329,21 @@ export async function fetchFacebookAndFriendsLeaderboard(
 export async function addFriendByUid(
   ownerUid: string,
   friendUidRaw: string,
-): Promise<'added' | 'not_found' | 'self' | 'invalid'> {
+): Promise<'added' | 'already_added' | 'not_found' | 'self' | 'invalid'> {
   const friendUid = friendUidRaw.trim();
   if (!friendUid || !/^[a-zA-Z0-9_-]{4,128}$/.test(friendUid)) {
     return 'invalid';
   }
   if (friendUid === ownerUid) return 'self';
+
+  try {
+    const existingLink = await getDoc(
+      doc(db, 'users', ownerUid, 'friends', friendUid),
+    );
+    if (existingLink.exists()) return 'already_added';
+  } catch {
+    // Proceed to check profile and create link
+  }
 
   try {
     const profileSnap = await getDoc(doc(db, 'leaderboard', friendUid));

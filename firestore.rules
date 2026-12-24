@@ -168,7 +168,9 @@ service cloud.firestore {
     // Public non-PII leaderboard entries
     match /leaderboard/{userId} {
       allow get: if isValidId(userId) && isSignedIn();
-      allow list: if isSignedIn() && resource.data.uid is string;
+      allow list: if isSignedIn()
+        && resource.data.maxUnlockedLevel >= 1
+        && request.query.limit <= 100;
       allow create: if isValidId(userId)
         && isOwner(userId)
         && isValidLeaderboardEntry(incoming(), userId);
