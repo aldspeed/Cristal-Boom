@@ -764,6 +764,203 @@
   transform-origin: top center;
 }
 
+@keyframes chest-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0) scale(1.04);
+  }
+}
+
+@keyframes ribbon-shimmer {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  42% {
+    opacity: 0.55;
+  }
+  58%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+@keyframes ribbon-sparkle {
+  0%,
+  100% {
+    transform: scale(0.65) rotate(0deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.25) rotate(24deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ribbon-wave-a {
+  0%,
+  100% {
+    transform: translate3d(-1.5%, -3px, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(1.5%, 4px, 0) scaleY(1.06);
+  }
+}
+
+@keyframes ribbon-wave-b {
+  0%,
+  100% {
+    transform: translate3d(1.6%, 4px, 0) scaleY(1.05);
+  }
+  50% {
+    transform: translate3d(-1.6%, -4px, 0) scaleY(0.96);
+  }
+}
+
+@keyframes ribbon-flag-sway {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes ribbon-cloud-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-2deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(2deg);
+  }
+}
+
+@keyframes ribbon-tail-left {
+  0%,
+  100% {
+    transform: rotate(-4deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(5deg) translate3d(-3px, -3px, 0);
+  }
+}
+
+@keyframes ribbon-tail-right {
+  0%,
+  100% {
+    transform: rotate(4deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(-5deg) translate3d(3px, -3px, 0);
+  }
+}
+
+@keyframes ribbon-confetti-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.92) rotate(-8deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.16) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ribbon-star-hop {
+  0%,
+  100% {
+    transform: translate3d(-50%, 0, 0) rotate(-6deg) scale(1);
+  }
+  50% {
+    transform: translate3d(-50%, -6px, 0) rotate(6deg) scale(1.14);
+  }
+}
+
+@keyframes ribbon-crest-glow {
+  0%,
+  100% {
+    transform: scale(1) rotate(-0.8deg);
+  }
+  50% {
+    transform: scale(1.045) rotate(0.8deg);
+  }
+}
+
+.anim-chest-float {
+  animation: chest-float 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-ribbon-shimmer {
+  animation: ribbon-shimmer 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.anim-ribbon-sparkle {
+  animation: ribbon-sparkle 1.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-ribbon-wave-a {
+  animation: ribbon-wave-a 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-ribbon-wave-b {
+  animation: ribbon-wave-b 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-ribbon-flag {
+  animation: ribbon-flag-sway 2.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+.anim-ribbon-cloud {
+  animation: ribbon-cloud-bob 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-ribbon-tail-left {
+  animation: ribbon-tail-left 2.4s ease-in-out infinite;
+  transform-origin: right center;
+  will-change: transform;
+}
+
+.anim-ribbon-tail-right {
+  animation: ribbon-tail-right 2.4s ease-in-out infinite;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.anim-ribbon-confetti {
+  animation: ribbon-confetti-float 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.anim-ribbon-star-hop {
+  animation: ribbon-star-hop 2.1s ease-in-out infinite;
+  will-change: transform;
+}
+
+.anim-ribbon-crest {
+  animation: ribbon-crest-glow 2.8s ease-in-out infinite;
+  will-change: transform;
+}
+
 @keyframes rotate-phone {
   0%,
   100% {
@@ -824,6 +1021,18 @@
   .anim-board-sheen,
   .anim-rotate-phone,
   .anim-board-sparkle,
+  .anim-chest-float,
+  .anim-ribbon-shimmer,
+  .anim-ribbon-sparkle,
+  .anim-ribbon-wave-a,
+  .anim-ribbon-wave-b,
+  .anim-ribbon-flag,
+  .anim-ribbon-cloud,
+  .anim-ribbon-tail-left,
+  .anim-ribbon-tail-right,
+  .anim-ribbon-confetti,
+  .anim-ribbon-star-hop,
+  .anim-ribbon-crest,
   .lapidary-frame {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
