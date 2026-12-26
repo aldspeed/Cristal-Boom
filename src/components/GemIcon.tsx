@@ -617,19 +617,36 @@ export const GemIcon = memo(function GemIcon({
 export function IceIcon({ className = 'w-6 h-6' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="vitral-icon-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="48%" stopColor="#BAE6FD" />
+          <stop offset="100%" stopColor="#0EA5E9" />
+        </linearGradient>
+      </defs>
       <rect
-        x="2.5"
-        y="2.5"
-        width="27"
-        height="27"
+        x="2"
+        y="2"
+        width="28"
+        height="28"
         rx="7"
-        fill="#BAE6FD"
-        fillOpacity="0.62"
+        fill="url(#vitral-icon-bg)"
         stroke="#FFFFFF"
-        strokeWidth="2.3"
+        strokeWidth="2.6"
       />
-      <path d="M6 13 L13 6 M18 26 L26 18 M6 23 L23 6" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" opacity="0.92" />
-      <rect x="8" y="8" width="16" height="16" rx="4" fill="none" stroke="#E0F2FE" strokeOpacity="0.72" strokeWidth="1.2" />
+      <rect
+        x="6"
+        y="6"
+        width="20"
+        height="20"
+        rx="4"
+        fill="none"
+        stroke="#0284C7"
+        strokeOpacity="0.65"
+        strokeWidth="1.4"
+      />
+      <path d="M5 13 L13 5 M5 20 L20 5 M19 27 L27 19" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
+      <polygon points="23,5 24.4,7.6 27,9 24.4,10.4 23,13 21.6,10.4 19,9 21.6,7.6" fill="#FFFFFF" />
     </svg>
   );
 }

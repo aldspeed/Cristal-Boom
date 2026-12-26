@@ -337,31 +337,30 @@ export function GameBoard({
                         : 'hover:bg-white/[0.12]'
                 }`}
               >
-                {/* Sparkling crystal frost layer */}
+                {/* High-contrast frosted stained-glass backplate (behind gem) */}
                 {cell.ice > 0 && (
                   <span
-                    className={`pointer-events-none absolute inset-[2px] rounded-[8px] border-2 transition-opacity duration-200 ${
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-[1px] z-0 rounded-[10px] transition-all duration-200 ${
                       cell.ice >= 2
-                        ? 'border-white/95 bg-gradient-to-br from-[#FFFFFF]/70 via-[#7DD3FC]/48 to-[#0EA5E9]/55 shadow-[inset_0_2px_6px_rgba(255,255,255,0.85)]'
-                        : 'border-[#BAE6FD]/85 bg-gradient-to-br from-[#E0F2FE]/42 via-[#38BDF8]/26 to-[#0284C7]/28 shadow-[inset_0_1px_3px_rgba(255,255,255,0.65)]'
+                        ? 'border-[3px] border-[#FFFFFF] bg-gradient-to-br from-[#FFFFFF] via-[#BAE6FD] to-[#0EA5E9] shadow-[0_0_0_1px_rgba(255,255,255,0.85),inset_0_2px_8px_rgba(255,255,255,1),inset_0_-3px_6px_rgba(2,132,199,0.55)]'
+                        : 'border-[2.5px] border-[#FFFFFF]/95 bg-gradient-to-br from-[#F0F9FF]/92 via-[#7DD3FC]/78 to-[#0284C7]/62 shadow-[inset_0_2px_6px_rgba(255,255,255,0.9),inset_0_-2px_5px_rgba(3,105,161,0.45)]'
                     }`}
-                  >
-                    {cell.ice >= 2 && (
-                      <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_6px_#FFFFFF]" />
-                    )}
-                  </span>
+                  />
                 )}
 
                 {/* Hint shimmering frame */}
                 {isHint && (
-                  <span className="pointer-events-none absolute inset-[2px] rounded-[8px] ring-2 ring-inset ring-[#FEF08A]/90 shadow-[0_0_12px_rgba(254,240,138,0.6)]" />
+                  <span className="pointer-events-none absolute inset-[2px] z-[13] rounded-[8px] ring-2 ring-inset ring-[#FEF08A]/90 shadow-[0_0_12px_rgba(254,240,138,0.6)]" />
                 )}
 
                 {tile && (
                   <span
                     key={tile.id}
                     style={wrapperStyle}
-                    className={`relative z-10 flex h-[88%] w-[88%] items-center justify-center ${
+                    className={`relative z-10 flex items-center justify-center ${
+                      cell.ice > 0 ? 'h-[80%] w-[80%]' : 'h-[88%] w-[88%]'
+                    } ${
                       isClearing
                         ? 'anim-gem-pop will-change-transform'
                         : swapDelta
@@ -387,6 +386,85 @@ export function GameBoard({
                       className="h-full w-full"
                     />
                   </span>
+                )}
+
+                {/* Stained-glass crystal rim & gleam overlay (in front of gem for unmistakable depth) */}
+                {cell.ice > 0 && (
+                  <svg
+                    viewBox="0 0 64 64"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-[1px] z-[12] h-[calc(100%-2px)] w-[calc(100%-2px)]"
+                  >
+                    {/* Crisp glass edge rim */}
+                    <rect
+                      x="2"
+                      y="2"
+                      width="60"
+                      height="60"
+                      rx="9"
+                      fill="none"
+                      stroke={cell.ice >= 2 ? '#FFFFFF' : '#E0F2FE'}
+                      strokeWidth={cell.ice >= 2 ? '3.4' : '2.2'}
+                    />
+                    {/* Bright stained-glass diagonal sheen streaks */}
+                    <path
+                      d="M 8 22 L 22 8 M 8 32 L 32 8"
+                      stroke="#FFFFFF"
+                      strokeWidth={cell.ice >= 2 ? '3' : '2.2'}
+                      strokeLinecap="round"
+                      strokeOpacity={cell.ice >= 2 ? '0.88' : '0.68'}
+                    />
+                    {/* Top-left & bottom-right faceted crystal corners */}
+                    <path
+                      d="M 2 18 L 2 11 Q 2 2 11 2 L 18 2 Z"
+                      fill="#FFFFFF"
+                      fillOpacity={cell.ice >= 2 ? '0.62' : '0.42'}
+                    />
+                    <path
+                      d="M 62 46 L 62 53 Q 62 62 53 62 L 46 62 Z"
+                      fill="#E0F2FE"
+                      fillOpacity={cell.ice >= 2 ? '0.58' : '0.34'}
+                    />
+                    {/* Double-layer vitral gets all 4 reinforced corners + inner bevel frame + sparkling glints */}
+                    {cell.ice >= 2 && (
+                      <>
+                        <rect
+                          x="6"
+                          y="6"
+                          width="52"
+                          height="52"
+                          rx="6.5"
+                          fill="none"
+                          stroke="#38BDF8"
+                          strokeWidth="2.2"
+                          strokeOpacity="0.92"
+                        />
+                        <path
+                          d="M 46 2 L 53 2 Q 62 2 62 11 L 62 18 Z"
+                          fill="#FFFFFF"
+                          fillOpacity="0.62"
+                        />
+                        <path
+                          d="M 2 46 L 2 53 Q 2 62 11 62 L 18 62 Z"
+                          fill="#FFFFFF"
+                          fillOpacity="0.58"
+                        />
+                        <path
+                          d="M 42 56 L 56 42"
+                          stroke="#FFFFFF"
+                          strokeWidth="2.8"
+                          strokeLinecap="round"
+                          strokeOpacity="0.86"
+                        />
+                        {/* Sparkling white diamond glints in top-right and bottom-left corners */}
+                        <polygon
+                          points="52,7 54,11 58,13 54,15 52,19 50,15 46,13 50,11"
+                          fill="#FFFFFF"
+                        />
+                        <circle cx="12" cy="52" r="2.6" fill="#FFFFFF" />
+                      </>
+                    )}
+                  </svg>
                 )}
               </button>
             );
