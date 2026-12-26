@@ -50,6 +50,7 @@ export function cloneBoard(board: Board): Board {
   return board.map((row) =>
     row.map((cell) => ({
       ice: cell.ice,
+      disabled: cell.disabled,
       tile: cell.tile ? { ...cell.tile } : null,
     })),
   );
@@ -305,6 +306,7 @@ export function resolveMatches(
         thickness: 1,
       });
       for (let col = 0; col < BOARD_SIZE; col++) {
+        if (next[r][col].disabled) continue;
         const k = coordKey(r, col);
         if (!toClear.has(k)) {
           toClear.add(k);
@@ -320,6 +322,7 @@ export function resolveMatches(
         thickness: 1,
       });
       for (let row = 0; row < BOARD_SIZE; row++) {
+        if (next[row][c].disabled) continue;
         const k = coordKey(row, c);
         if (!toClear.has(k)) {
           toClear.add(k);
@@ -339,7 +342,7 @@ export function resolveMatches(
         for (let dc = -1; dc <= 1; dc++) {
           const nr = r + dr;
           const nc = c + dc;
-          if (inBounds(nr, nc)) {
+          if (inBounds(nr, nc) && !next[nr][nc].disabled) {
             const k = coordKey(nr, nc);
             if (!toClear.has(k)) {
               toClear.add(k);
@@ -417,7 +420,7 @@ export function resolveSpecialSwap(
   let bannerText: string | undefined;
 
   const addCell = (r: number, c: number) => {
-    if (inBounds(r, c)) toClear.add(coordKey(r, c));
+    if (inBounds(r, c) && !next[r][c].disabled) toClear.add(coordKey(r, c));
   };
 
   if (isPrismaA && isPrismaB) {
@@ -557,6 +560,7 @@ export function resolveSpecialSwap(
       soundFlags.laser = true;
       effects.push({ kind: 'beam-h', row: r, color: GEM_META[t.color].glow });
       for (let col = 0; col < BOARD_SIZE; col++) {
+        if (next[r][col].disabled) continue;
         const k = coordKey(r, col);
         if (!toClear.has(k)) {
           toClear.add(k);
@@ -567,6 +571,7 @@ export function resolveSpecialSwap(
       soundFlags.laser = true;
       effects.push({ kind: 'beam-v', col: c, color: GEM_META[t.color].glow });
       for (let row = 0; row < BOARD_SIZE; row++) {
+        if (next[row][c].disabled) continue;
         const k = coordKey(row, c);
         if (!toClear.has(k)) {
           toClear.add(k);
@@ -584,7 +589,7 @@ export function resolveSpecialSwap(
       });
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
-          if (inBounds(r + dr, c + dc)) {
+          if (inBounds(r + dr, c + dc) && !next[r + dr][c + dc].disabled) {
             const k = coordKey(r + dr, c + dc);
             if (!toClear.has(k)) {
               toClear.add(k);
@@ -637,6 +642,7 @@ export function resolveHammerHit(board: Board, target: CellCoord): ResolutionRes
         soundFlags.laser = true;
         effects.push({ kind: 'beam-h', row: r, color: GEM_META[tile.color].glow });
         for (let col = 0; col < BOARD_SIZE; col++) {
+          if (next[r][col].disabled) continue;
           const nk = coordKey(r, col);
           if (!toClear.has(nk)) {
             toClear.add(nk);
@@ -647,6 +653,7 @@ export function resolveHammerHit(board: Board, target: CellCoord): ResolutionRes
         soundFlags.laser = true;
         effects.push({ kind: 'beam-v', col: c, color: GEM_META[tile.color].glow });
         for (let row = 0; row < BOARD_SIZE; row++) {
+          if (next[row][c].disabled) continue;
           const nk = coordKey(row, c);
           if (!toClear.has(nk)) {
             toClear.add(nk);
@@ -664,7 +671,7 @@ export function resolveHammerHit(board: Board, target: CellCoord): ResolutionRes
         });
         for (let dr = -1; dr <= 1; dr++) {
           for (let dc = -1; dc <= 1; dc++) {
-            if (inBounds(r + dr, c + dc)) {
+            if (inBounds(r + dr, c + dc) && !next[r + dr][c + dc].disabled) {
               const nk = coordKey(r + dr, c + dc);
               if (!toClear.has(nk)) {
                 toClear.add(nk);
@@ -729,7 +736,10 @@ export function resolveRandomBomb(board: Board): {
 
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
-      if (inBounds(target.row + dr, target.col + dc)) {
+      if (
+        inBounds(target.row + dr, target.col + dc) &&
+        !next[target.row + dr][target.col + dc].disabled
+      ) {
         toClear.add(coordKey(target.row + dr, target.col + dc));
       }
     }
@@ -748,6 +758,7 @@ export function resolveRandomBomb(board: Board): {
       soundFlags.laser = true;
       effects.push({ kind: 'beam-h', row: r, color: GEM_META[tile.color].glow });
       for (let col = 0; col < BOARD_SIZE; col++) {
+        if (next[r][col].disabled) continue;
         const nk = coordKey(r, col);
         if (!toClear.has(nk)) {
           toClear.add(nk);
@@ -758,6 +769,7 @@ export function resolveRandomBomb(board: Board): {
       soundFlags.laser = true;
       effects.push({ kind: 'beam-v', col: c, color: GEM_META[tile.color].glow });
       for (let row = 0; row < BOARD_SIZE; row++) {
+        if (next[row][c].disabled) continue;
         const nk = coordKey(row, c);
         if (!toClear.has(nk)) {
           toClear.add(nk);
@@ -774,7 +786,7 @@ export function resolveRandomBomb(board: Board): {
       });
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
-          if (inBounds(r + dr, c + dc)) {
+          if (inBounds(r + dr, c + dc) && !next[r + dr][c + dc].disabled) {
             const nk = coordKey(r + dr, c + dc);
             if (!toClear.has(nk)) {
               toClear.add(nk);
@@ -841,7 +853,19 @@ export function resolveRandomPrisma(
 
   const next = cloneBoard(board);
   const toClear = new Set<string>();
-  const center: CellCoord = { row: 3, col: 3 };
+  let center: CellCoord = { row: 3, col: 3 };
+  let bestDist = Infinity;
+  for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      if (!next[r][c].disabled) {
+        const d = Math.abs(r - 3.5) + Math.abs(c - 3.5);
+        if (d < bestDist) {
+          bestDist = d;
+          center = { row: r, col: c };
+        }
+      }
+    }
+  }
   const effects: VisualEffect[] = [
     {
       kind: 'shockwave',
@@ -974,33 +998,41 @@ export function applyGravityAndRefill(board: Board, colorCount: number): Board {
   const next = cloneBoard(board);
 
   for (let c = 0; c < BOARD_SIZE; c++) {
-    let writeRow = BOARD_SIZE - 1;
-
-    // Reset previous drop meta
+    // Collect active (non-disabled) row indices in this column from top to bottom
+    const activeRows: number[] = [];
     for (let r = 0; r < BOARD_SIZE; r++) {
+      if (next[r][c].disabled) {
+        next[r][c].tile = null;
+        continue;
+      }
+      activeRows.push(r);
       if (next[r][c].tile) {
         next[r][c].tile!.dropRows = 0;
         next[r][c].tile!.justCreated = false;
       }
     }
 
-    // Shift surviving tiles downward
-    for (let r = BOARD_SIZE - 1; r >= 0; r--) {
+    // Shift surviving tiles downward across active rows (dropping seamlessly past holes!)
+    let writeIdx = activeRows.length - 1;
+    for (let i = activeRows.length - 1; i >= 0; i--) {
+      const r = activeRows[i];
       const tile = next[r][c].tile;
       if (tile) {
-        if (writeRow !== r) {
-          tile.dropRows = writeRow - r;
-          next[writeRow][c].tile = tile;
+        const destRow = activeRows[writeIdx];
+        if (destRow !== r) {
+          tile.dropRows = destRow - r;
+          next[destRow][c].tile = tile;
           next[r][c].tile = null;
         }
-        writeRow--;
+        writeIdx--;
       }
     }
 
-    // Spawn new gems above the board
-    const spawnCount = writeRow + 1;
-    for (let r = writeRow; r >= 0; r--) {
-      next[r][c].tile = createTile(
+    // Spawn new gems into empty top active rows
+    const spawnCount = writeIdx + 1;
+    for (let i = writeIdx; i >= 0; i--) {
+      const destRow = activeRows[i];
+      next[destRow][c].tile = createTile(
         randomColor(colorCount),
         'none',
         Math.min(spawnCount + 1, 6),
@@ -1089,17 +1121,23 @@ export function findBestMove(
  * Creates a fresh 8x8 board with zero initial matches and guaranteed valid moves.
  */
 export function createInitialBoard(config: LevelConfig): Board {
+  const mask = config.boardMask;
   for (let attempt = 0; attempt < 25; attempt++) {
     const board: Board = Array.from({ length: BOARD_SIZE }, (_, r) =>
-      Array.from({ length: BOARD_SIZE }, (_, c) => ({
-        ice: config.iceMap[r]?.[c] ?? 0,
-        tile: null as Tile | null,
-      })),
+      Array.from({ length: BOARD_SIZE }, (_, c) => {
+        const active = mask[r]?.[c] ?? true;
+        return {
+          ice: active ? (config.iceMap[r]?.[c] ?? 0) : 0,
+          disabled: !active,
+          tile: null as Tile | null,
+        };
+      }),
     );
 
     // Populate sequentially to check both horizontal and vertical streaks
     for (let r = 0; r < BOARD_SIZE; r++) {
       for (let c = 0; c < BOARD_SIZE; c++) {
+        if (board[r][c].disabled) continue;
         const forbidden = new Set<GemColor>();
         if (c >= 2) {
           const t1 = board[r][c - 1].tile;
@@ -1124,23 +1162,29 @@ export function createInitialBoard(config: LevelConfig): Board {
     }
   }
 
-  // Fallback safe deterministic board
+  // Fallback safe deterministic board respecting mask holes
   const fallback: Board = Array.from({ length: BOARD_SIZE }, (_, r) =>
-    Array.from({ length: BOARD_SIZE }, (_, c) => ({
-      ice: config.iceMap[r]?.[c] ?? 0,
-      tile: createTile(
-        GEM_COLORS[(r * 2 + c) % config.colorCount],
-        'none',
-        0,
-        false,
-      ),
-    })),
+    Array.from({ length: BOARD_SIZE }, (_, c) => {
+      const active = mask[r]?.[c] ?? true;
+      return {
+        ice: active ? (config.iceMap[r]?.[c] ?? 0) : 0,
+        disabled: !active,
+        tile: active
+          ? createTile(
+              GEM_COLORS[(r * 2 + c) % config.colorCount],
+              'none',
+              0,
+              false,
+            )
+          : null,
+      };
+    }),
   );
   return fallback;
 }
 
 /**
- * Shuffles normal tiles' colors while keeping ice and special gems intact.
+ * Shuffles normal tiles' colors while keeping ice, holes, and special gems intact.
  * Guarantees zero immediate matches and at least one valid move.
  */
 export function shuffleBoard(board: Board, colorCount: number): Board {
@@ -1151,6 +1195,7 @@ export function shuffleBoard(board: Board, colorCount: number): Board {
 
     for (let r = 0; r < BOARD_SIZE; r++) {
       for (let c = 0; c < BOARD_SIZE; c++) {
+        if (next[r][c].disabled) continue;
         const t = next[r][c].tile;
         if (t && t.special === 'none') {
           pool.push(t.color);
@@ -1181,7 +1226,7 @@ export function shuffleBoard(board: Board, colorCount: number): Board {
     }
   }
 
-  // Fallback: regenerate fresh colors preserving ice
+  // Fallback: regenerate fresh colors preserving ice and board shape
   const regenerated = createInitialBoard({
     level: 1,
     title: '',
@@ -1190,6 +1235,8 @@ export function shuffleBoard(board: Board, colorCount: number): Board {
     starThresholds: [1000, 2000, 3000],
     objectives: [],
     iceMap: board.map((row) => row.map((cell) => cell.ice)),
+    boardMask: board.map((row) => row.map((cell) => !cell.disabled)),
+    shape: 'classic',
     isMilestone: false,
   });
   return regenerated;

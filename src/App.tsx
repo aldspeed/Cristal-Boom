@@ -692,6 +692,7 @@ export default function App() {
     async (from: CellCoord, to: CellCoord, freeHandSwap = false) => {
       if (isBusy || gameState !== 'PLAYING') return;
       if (!areAdjacent(from, to)) return;
+      if (board[from.row]?.[from.col]?.disabled || board[to.row]?.[to.col]?.disabled) return;
 
       sound.unlock();
       setHint(null);
@@ -781,6 +782,7 @@ export default function App() {
   const handleHammerCell = useCallback(
     async (coord: CellCoord) => {
       if (isBusy || progress.inventory.hammer <= 0) return;
+      if (board[coord.row]?.[coord.col]?.disabled) return;
       sound.unlock();
       setActiveTool('none');
       setHint(null);
@@ -808,6 +810,7 @@ export default function App() {
   const handleCellTap = useCallback(
     (coord: CellCoord) => {
       if (isBusy || gameState !== 'PLAYING') return;
+      if (board[coord.row]?.[coord.col]?.disabled) return;
       sound.unlock();
 
       if (activeTool === 'hammer') {

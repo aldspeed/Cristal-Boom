@@ -102,7 +102,8 @@ export function GameBoard({
         targetRow >= 0 &&
         targetRow < BOARD_SIZE &&
         targetCol >= 0 &&
-        targetCol < BOARD_SIZE
+        targetCol < BOARD_SIZE &&
+        !board[targetRow]?.[targetCol]?.disabled
       ) {
         onSwipe(start.coord, { row: targetRow, col: targetCol });
       }
@@ -141,10 +142,14 @@ export function GameBoard({
     );
   };
 
+  const hasCutouts = board.some((row) => row.some((cell) => cell.disabled));
+
   return (
     <div
-      className={`lapidary-frame relative mt-4 lg:mt-0 w-full max-w-[min(96vw,74dvh,620px)] aspect-square rounded-[26px] p-2 sm:p-3.5 ${
-        combo >= 2 ? 'lapidary-frame-combo' : ''
+      className={`relative mt-4 lg:mt-0 w-full max-w-[min(96vw,74dvh,620px)] aspect-square rounded-[26px] ${
+        hasCutouts
+          ? 'p-1.5 sm:p-2.5'
+          : `lapidary-frame p-2 sm:p-3.5 ${combo >= 2 ? 'lapidary-frame-combo' : ''}`
       } ${shake ? 'anim-board-shake' : ''}`}
     >
       {/* Cute cheering baby mascot peeking over the top-center edge on mobile */}
@@ -161,70 +166,78 @@ export function GameBoard({
         </div>
       )}
 
-      {/* Playful rainbow crystal & twinkling star corner accents */}
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className={`pointer-events-none absolute -left-2 -top-2 z-20 h-6 w-6 ${
-          effectsEnabled ? 'anim-board-sparkle' : ''
-        }`}
-      >
-        <path
-          d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
-          fill="#FEF08A"
-          stroke="#FFFFFF"
-          strokeWidth="1.2"
-        />
-      </svg>
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        style={{ animationDelay: '0.8s' }}
-        className={`pointer-events-none absolute -right-2 -top-2 z-20 hidden lg:block h-6 w-6 ${
-          effectsEnabled ? 'anim-board-sparkle' : ''
-        }`}
-      >
-        <path
-          d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
-          fill="#7DD3FC"
-          stroke="#FFFFFF"
-          strokeWidth="1.2"
-        />
-      </svg>
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        style={{ animationDelay: '1.4s' }}
-        className={`pointer-events-none absolute -bottom-2 -left-2 z-20 h-5 w-5 ${
-          effectsEnabled ? 'anim-board-sparkle' : ''
-        }`}
-      >
-        <path
-          d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
-          fill="#86EFAC"
-          stroke="#FFFFFF"
-          strokeWidth="1.2"
-        />
-      </svg>
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        style={{ animationDelay: '0.4s' }}
-        className={`pointer-events-none absolute -bottom-2 -right-2 z-20 h-6 w-6 ${
-          effectsEnabled ? 'anim-board-sparkle' : ''
-        }`}
-      >
-        <path
-          d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
-          fill="#F9A8D4"
-          stroke="#FFFFFF"
-          strokeWidth="1.2"
-        />
-      </svg>
+      {/* Playful rainbow crystal & twinkling star corner accents (on full square frame) */}
+      {!hasCutouts && (
+        <>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className={`pointer-events-none absolute -left-2 -top-2 z-20 h-6 w-6 ${
+              effectsEnabled ? 'anim-board-sparkle' : ''
+            }`}
+          >
+            <path
+              d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+              fill="#FEF08A"
+              stroke="#FFFFFF"
+              strokeWidth="1.2"
+            />
+          </svg>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            style={{ animationDelay: '0.8s' }}
+            className={`pointer-events-none absolute -right-2 -top-2 z-20 hidden lg:block h-6 w-6 ${
+              effectsEnabled ? 'anim-board-sparkle' : ''
+            }`}
+          >
+            <path
+              d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+              fill="#7DD3FC"
+              stroke="#FFFFFF"
+              strokeWidth="1.2"
+            />
+          </svg>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            style={{ animationDelay: '1.4s' }}
+            className={`pointer-events-none absolute -bottom-2 -left-2 z-20 h-5 w-5 ${
+              effectsEnabled ? 'anim-board-sparkle' : ''
+            }`}
+          >
+            <path
+              d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+              fill="#86EFAC"
+              stroke="#FFFFFF"
+              strokeWidth="1.2"
+            />
+          </svg>
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            style={{ animationDelay: '0.4s' }}
+            className={`pointer-events-none absolute -bottom-2 -right-2 z-20 h-6 w-6 ${
+              effectsEnabled ? 'anim-board-sparkle' : ''
+            }`}
+          >
+            <path
+              d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"
+              fill="#F9A8D4"
+              stroke="#FFFFFF"
+              strokeWidth="1.2"
+            />
+          </svg>
+        </>
+      )}
 
       <div
         style={{ contain: 'layout paint' }}
-        className={`lapidary-well relative grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[18px] p-1 sm:p-1.5 gap-[2px] ${
+        className={`${
+          hasCutouts ? 'lapidary-well-shaped' : 'lapidary-well'
+        } relative grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[18px] p-1 sm:p-1.5 ${
+          hasCutouts ? 'gap-[3px]' : 'gap-[2px]'
+        } ${
           hammerActive
             ? 'cursor-crosshair ring-2 ring-[#FDE047]'
             : handActive
@@ -236,8 +249,17 @@ export function GameBoard({
       >
         {board.map((row, r) =>
           row.map((cell, c) => {
-            const tile = cell.tile;
             const k = keyOf(r, c);
+            if (cell.disabled) {
+              return (
+                <div
+                  key={k}
+                  aria-hidden="true"
+                  className="pointer-events-none h-full w-full"
+                />
+              );
+            }
+            const tile = cell.tile;
             const isSelected =
               selected?.row === r && selected?.col === c;
             const isClearing = clearingKeys.has(k);
@@ -295,8 +317,14 @@ export function GameBoard({
                 onPointerCancel={() => {
                   dragStartRef.current = null;
                 }}
-                className={`relative flex items-center justify-center rounded-[11px] transition-colors duration-150 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
-                  isEven ? 'gem-cell-even' : 'gem-cell-odd'
+                className={`relative flex items-center justify-center rounded-[12px] transition-colors duration-150 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
+                  hasCutouts
+                    ? isEven
+                      ? 'gem-cell-shaped-even'
+                      : 'gem-cell-shaped-odd'
+                    : isEven
+                      ? 'gem-cell-even'
+                      : 'gem-cell-odd'
                 } ${
                   isSelected
                     ? handActive

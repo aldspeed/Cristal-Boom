@@ -319,6 +319,36 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
+.lapidary-well-shaped {
+  background: transparent;
+}
+
+.gem-cell-shaped-even {
+  background: linear-gradient(
+    180deg,
+    rgba(37, 99, 235, 0.88) 0%,
+    rgba(49, 46, 129, 0.92) 100%
+  );
+  border: 2px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.34),
+    inset 0 -3px 6px rgba(15, 23, 62, 0.5),
+    0 4px 10px rgba(15, 23, 62, 0.42);
+}
+
+.gem-cell-shaped-odd {
+  background: linear-gradient(
+    180deg,
+    rgba(67, 56, 202, 0.88) 0%,
+    rgba(30, 41, 108, 0.93) 100%
+  );
+  border: 2px solid rgba(224, 242, 254, 0.82);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.26),
+    inset 0 -3px 6px rgba(15, 23, 62, 0.55),
+    0 4px 10px rgba(15, 23, 62, 0.42);
+}
+
 .game-panel {
   background: linear-gradient(
     165deg,

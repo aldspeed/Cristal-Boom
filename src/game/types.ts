@@ -94,9 +94,22 @@ export interface Tile {
   justCreated?: boolean;
 }
 
+export type BoardShapeId =
+  | 'classic'
+  | 'octagon'
+  | 'diamond'
+  | 'cross'
+  | 'donut'
+  | 'hourglass'
+  | 'arch'
+  | 'twin'
+  | 'crown'
+  | 'heart';
+
 export interface Cell {
   tile: Tile | null;
   ice: number;
+  disabled?: boolean;
 }
 
 export type Board = Cell[][];
@@ -129,6 +142,8 @@ export interface LevelConfig {
   starThresholds: [number, number, number];
   objectives: LevelObjective[];
   iceMap: number[][];
+  boardMask: boolean[][];
+  shape: BoardShapeId;
   isMilestone: boolean;
 }
 

@@ -4,6 +4,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -84,6 +85,235 @@ function buildCurvedPath(
   const midY = (ay + by) / 2;
   return `M ${ax} ${ay} C ${ax} ${midY}, ${bx} ${midY}, ${bx} ${by}`;
 }
+
+/**
+ * Illustrated storybook treasure chest overflowing with colorful crystals
+ * for milestone levels (20, 40, 60, ...).
+ */
+function CrystalChestIcon({
+  unlocked,
+  claimed,
+  className = 'h-14 w-14 sm:h-16 sm:w-16',
+}: {
+  unlocked: boolean;
+  claimed: boolean;
+  className?: string;
+}) {
+  const uid = useId().replace(/:/g, '');
+  return (
+    <svg
+      viewBox="0 0 80 80"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={`${uid}-wood`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={unlocked ? '#C2410C' : '#78350F'} />
+          <stop offset="55%" stopColor={unlocked ? '#9A3412' : '#57280C'} />
+          <stop offset="100%" stopColor="#451A03" />
+        </linearGradient>
+        <linearGradient id={`${uid}-lid`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor={unlocked ? '#EA580C' : '#92400E'} />
+          <stop offset="100%" stopColor={unlocked ? '#7C2D12' : '#451A03'} />
+        </linearGradient>
+        <linearGradient id={`${uid}-gold`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FEF9C3" />
+          <stop offset="50%" stopColor="#FACC15" />
+          <stop offset="100%" stopColor="#B45309" />
+        </linearGradient>
+      </defs>
+
+      {/* Soft warm glow halo behind overflowing crystals */}
+      {unlocked && (
+        <circle cx="40" cy="36" r="28" fill={claimed ? '#6EE7B7' : '#FEF08A'} fillOpacity="0.26" />
+      )}
+
+      {/* Open lid raised behind the crystal pile */}
+      <path
+        d="M14 34 C14 20 26 15 40 15 C54 15 66 20 66 34 L62 40 L18 40 Z"
+        fill={`url(#${uid}-lid)`}
+        stroke="#451A03"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      {/* Gold lid straps */}
+      <rect x="23" y="17" width="6" height="22" rx="2" fill={`url(#${uid}-gold)`} stroke="#78350F" strokeWidth="1.2" />
+      <rect x="51" y="17" width="6" height="22" rx="2" fill={`url(#${uid}-gold)`} stroke="#78350F" strokeWidth="1.2" />
+      {/* Dark chest interior recess */}
+      <rect x="17" y="34" width="46" height="12" rx="3" fill="#291205" stroke="#451A03" strokeWidth="1.6" />
+
+      {/* Overflowing sparkling crystals! */}
+      {/* Left purple amethyst crystal */}
+      <polygon
+        points="23,41 27,25 34,27 33,41"
+        fill={unlocked ? '#C084FC' : '#7E22CE'}
+        stroke="#3B0764"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <polygon points="27,25 30,32 25,38 23,41" fill="#F3E8FF" fillOpacity="0.55" />
+
+      {/* Back-right sapphire crystal */}
+      <polygon
+        points="47,41 51,22 59,28 56,41"
+        fill={unlocked ? '#38BDF8' : '#1D4ED8'}
+        stroke="#0F172A"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <polygon points="51,22 53,31 48,37" fill="#E0F2FE" fillOpacity="0.58" />
+
+      {/* Tall center ruby crystal */}
+      <polygon
+        points="34,42 40,18 48,26 46,42"
+        fill={unlocked ? '#FB7185' : '#BE123C'}
+        stroke="#4C0519"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <polygon points="40,18 42,30 35,38" fill="#FFE4E6" fillOpacity="0.62" />
+
+      {/* Front-left emerald diamond */}
+      <polygon
+        points="29,34 36,30 41,38 33,43"
+        fill={unlocked ? '#34D399' : '#047857'}
+        stroke="#022C22"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      {/* Front-right golden topaz gem */}
+      <polygon
+        points="42,34 49,30 55,37 47,43"
+        fill={unlocked ? '#FDE047' : '#CA8A04'}
+        stroke="#713F12"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+
+      {/* Rounded treasure chest bottom body */}
+      <path
+        d="M14 40 H66 L63 63 C62.5 66 59.8 68 56.5 68 H23.5 C20.2 68 17.5 66 17 63 Z"
+        fill={`url(#${uid}-wood)`}
+        stroke="#451A03"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      {/* Subtle wooden plank seam */}
+      <line x1="16.5" y1="53" x2="63.5" y2="53" stroke="#451A03" strokeOpacity="0.55" strokeWidth="1.8" />
+
+      {/* Gold rim & corner brackets */}
+      <rect x="13" y="38" width="54" height="6.5" rx="3" fill={`url(#${uid}-gold)`} stroke="#78350F" strokeWidth="1.5" />
+      <rect x="22" y="42" width="6.5" height="25.5" rx="2" fill={`url(#${uid}-gold)`} stroke="#78350F" strokeWidth="1.3" />
+      <rect x="51.5" y="42" width="6.5" height="25.5" rx="2" fill={`url(#${uid}-gold)`} stroke="#78350F" strokeWidth="1.3" />
+
+      {/* Front brass lock plate */}
+      <rect x="33.5" y="41" width="13" height="14" rx="4" fill={`url(#${uid}-gold)`} stroke="#78350F" strokeWidth="1.6" />
+      {claimed ? (
+        <path
+          d="M36.8 48 L39.2 50.6 L43.4 45.4"
+          fill="none"
+          stroke="#065F46"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <>
+          <circle cx="40" cy="46.6" r="2.2" fill="#451A03" />
+          <path d="M38.8 48 H41.2 L41.8 52 H38.2 Z" fill="#451A03" />
+        </>
+      )}
+
+      {/* Crisp twinkling sparkle stars over crystals */}
+      {unlocked && (
+        <>
+          <polygon points="40,9 41.6,13 45.6,14.6 41.6,16.2 40,20.2 38.4,16.2 34.4,14.6 38.4,13" fill="#FFFFFF" />
+          <polygon points="22,22 23.1,24.6 25.8,25.8 23.1,26.9 22,29.6 20.9,26.9 18.2,25.8 20.9,24.6" fill="#FEF08A" />
+          <polygon points="59,20 60,22.4 62.4,23.4 60,24.4 59,26.8 58,24.4 55.6,23.4 58,22.4" fill="#FFFFFF" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Festive full-width storybook ribbon banner spanning the seam where one map ends
+ * and the next world begins.
+ */
+const WorldTransitionRibbon = memo(function WorldTransitionRibbon({
+  nextGroupIdx,
+  nextWorld,
+}: {
+  nextGroupIdx: number;
+  nextWorld: WorldConfig;
+}) {
+  const seamTop = groupTopPx(nextGroupIdx) + WORLD_H;
+  const startLevel = nextGroupIdx * GROUP_SIZE + 1;
+  const endLevel = startLevel + GROUP_SIZE - 1;
+
+  return (
+    <div
+      aria-hidden="true"
+      style={{ top: `${seamTop}px` }}
+      className="pointer-events-none absolute inset-x-0 z-30 -translate-y-1/2 flex flex-col items-center"
+    >
+      {/* Full-width ornate festive band with gold stitching & diamond studs */}
+      <div className="relative flex w-full items-center justify-center">
+        <div
+          className="h-5 w-full border-y-[2.5px] border-[#FEF08A] shadow-[0_6px_18px_rgba(15,23,62,0.38)]"
+          style={{
+            background: `linear-gradient(90deg, ${nextWorld.roadGlow} 0%, #FACC15 20%, #FFFFFF 50%, #FACC15 80%, ${nextWorld.roadGlow} 100%)`,
+          }}
+        >
+          <div className="h-full w-full opacity-55 [background-image:repeating-linear-gradient(45deg,rgba(255,255,255,0.65)_0px,rgba(255,255,255,0.65)_8px,transparent_8px,transparent_18px)]" />
+        </div>
+
+        {/* Center swallowtail storybook scroll crest */}
+        <div className="absolute flex items-center justify-center">
+          {/* Left swallowtail ribbon fold */}
+          <svg
+            viewBox="0 0 36 44"
+            className="-mr-2 h-11 w-9 shrink-0"
+            aria-hidden="true"
+          >
+            <polygon points="0,4 36,4 36,40 0,40 12,22" fill="#B45309" stroke="#FEF08A" strokeWidth="2.5" strokeLinejoin="round" />
+            <polygon points="28,36 36,36 36,44" fill="#78350F" />
+          </svg>
+
+          {/* Main decorative center nameplate */}
+          <div
+            className={`relative z-10 flex items-center gap-2.5 rounded-[14px] border-[3px] border-[#FEF08A] px-5 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.42)] ${nextWorld.badgeBg}`}
+          >
+            <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" aria-hidden="true">
+              <polygon points="10,1 18,10 10,19 2,10" fill="#FEF08A" stroke="#FFFFFF" strokeWidth="1.2" />
+            </svg>
+            <div className="flex flex-col items-center text-center leading-tight">
+              <span className="font-display text-sm sm:text-base font-bold text-[#FFFBEB] whitespace-nowrap">
+                Mapa {nextGroupIdx + 1} · {nextWorld.name}
+              </span>
+              <span className="font-mono-num text-[10px] sm:text-[11px] font-semibold text-[#FEF08A] whitespace-nowrap">
+                Níveis {startLevel}–{endLevel}
+              </span>
+            </div>
+            <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" aria-hidden="true">
+              <polygon points="10,1 18,10 10,19 2,10" fill="#FEF08A" stroke="#FFFFFF" strokeWidth="1.2" />
+            </svg>
+          </div>
+
+          {/* Right swallowtail ribbon fold */}
+          <svg
+            viewBox="0 0 36 44"
+            className="-ml-2 h-11 w-9 shrink-0"
+            aria-hidden="true"
+          >
+            <polygon points="36,4 0,4 0,40 36,40 24,22" fill="#B45309" stroke="#FEF08A" strokeWidth="2.5" strokeLinejoin="round" />
+            <polygon points="8,36 0,36 0,44" fill="#78350F" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+});
 
 interface WorldSectionProps {
   groupIdx: number;
@@ -173,19 +403,21 @@ const WorldSection = memo(function WorldSection({
 
       {/* Centered road & level nodes column (transparent — zero side borders!) */}
       <div className="relative mx-auto h-full w-full max-w-[600px]">
-      {/* Embedded storybook wooden signpost right inside the world scenery */}
-      <div className="pointer-events-none absolute left-1/2 top-12 z-20 -translate-x-1/2 text-center">
-        <div
-          className={`inline-flex flex-col items-center rounded-[18px] border-2 border-[#FEF08A]/90 px-5 py-2 shadow-[0_10px_24px_rgba(0,0,0,0.28)] ${world.badgeBg}`}
-        >
-          <span className="font-display text-base sm:text-lg font-semibold leading-tight text-[#FFFBEB] whitespace-nowrap">
-            {world.name}
-          </span>
-          <span className="font-mono-num text-[11px] font-medium text-[#FEF08A] whitespace-nowrap">
-            Níveis {startLevel}–{endLevel}
-          </span>
+      {/* Embedded storybook wooden signpost right inside the top-most world scenery */}
+      {!hasNextWorld && (
+        <div className="pointer-events-none absolute left-1/2 top-12 z-20 -translate-x-1/2 text-center">
+          <div
+            className={`inline-flex flex-col items-center rounded-[18px] border-2 border-[#FEF08A]/90 px-5 py-2 shadow-[0_10px_24px_rgba(0,0,0,0.28)] ${world.badgeBg}`}
+          >
+            <span className="font-display text-base sm:text-lg font-semibold leading-tight text-[#FFFBEB] whitespace-nowrap">
+              {world.name}
+            </span>
+            <span className="font-mono-num text-[11px] font-medium text-[#FEF08A] whitespace-nowrap">
+              Níveis {startLevel}–{endLevel}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Continuous ascending sinuous SVG road */}
       <svg
@@ -419,6 +651,13 @@ const WorldSection = memo(function WorldSection({
 
                 {isMascotSpot ? (
                   <>
+                    {isMilestone && (
+                      <CrystalChestIcon
+                        unlocked={unlocked}
+                        claimed={claimed}
+                        className="h-14 w-14 sm:h-16 sm:w-16 opacity-60"
+                      />
+                    )}
                     <span
                       aria-hidden="true"
                       className={`pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 select-none ${
@@ -433,20 +672,24 @@ const WorldSection = memo(function WorldSection({
                         className="h-full w-full drop-shadow-[0_12px_22px_rgba(0,0,0,0.48)]"
                       />
                     </span>
-                    <span className="font-mono-num absolute -bottom-2.5 left-1/2 z-30 -translate-x-1/2 rounded-full border-2 border-white bg-gradient-to-b from-[#FEF08A] via-[#FACC15] to-[#D97706] px-2.5 py-0.5 text-xs sm:text-sm font-extrabold leading-none text-[#2A1402] shadow-[0_4px_10px_rgba(0,0,0,0.42)] whitespace-nowrap">
-                      {pt.level}
-                    </span>
+                    {!isMilestone && (
+                      <span className="font-mono-num absolute -bottom-2.5 left-1/2 z-30 -translate-x-1/2 rounded-full border-2 border-white bg-gradient-to-b from-[#FEF08A] via-[#FACC15] to-[#D97706] px-2.5 py-0.5 text-xs sm:text-sm font-extrabold leading-none text-[#2A1402] shadow-[0_4px_10px_rgba(0,0,0,0.42)] whitespace-nowrap">
+                        {pt.level}
+                      </span>
+                    )}
                   </>
+                ) : isMilestone ? (
+                  <CrystalChestIcon
+                    unlocked={unlocked}
+                    claimed={claimed}
+                    className="h-16 w-16 sm:h-[72px] sm:w-[72px]"
+                  />
                 ) : unlocked ? (
                   <span
                     className={`font-mono-num font-bold leading-none ${
-                      isMilestone
-                        ? pt.level >= 1000
-                          ? 'text-lg sm:text-xl'
-                          : 'text-2xl sm:text-3xl'
-                        : pt.level >= 100
-                          ? 'text-sm sm:text-base'
-                          : 'text-lg sm:text-xl'
+                      pt.level >= 100
+                        ? 'text-sm sm:text-base'
+                        : 'text-lg sm:text-xl'
                     }`}
                   >
                     {pt.level}
@@ -791,6 +1034,15 @@ export function LevelMap({
               />
             );
           })}
+          {renderedGroups
+            .filter((g) => g > 0)
+            .map((g) => (
+              <WorldTransitionRibbon
+                key={`ribbon-${g}`}
+                nextGroupIdx={g}
+                nextWorld={getWorldForGroup(g)}
+              />
+            ))}
         </div>
       </div>
 

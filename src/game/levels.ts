@@ -1,5 +1,6 @@
 import {
   BOARD_SIZE,
+  BoardShapeId,
   BONUS_UNLOCK_ORDER,
   BoosterKey,
   Boosters,
@@ -11,6 +12,163 @@ import {
   STARTER_BONUSES,
   TOTAL_LEVELS,
 } from './types';
+
+const BOARD_SHAPES: Record<BoardShapeId, string[]> = {
+  classic: [
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+  ],
+  octagon: [
+    '01111110',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '01111110',
+  ],
+  diamond: [
+    '00111100',
+    '01111110',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '01111110',
+    '00111100',
+  ],
+  cross: [
+    '00111100',
+    '00111100',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '00111100',
+    '00111100',
+  ],
+  donut: [
+    '11111111',
+    '11111111',
+    '11111111',
+    '11100111',
+    '11100111',
+    '11111111',
+    '11111111',
+    '11111111',
+  ],
+  hourglass: [
+    '11111111',
+    '11111111',
+    '01111110',
+    '00111100',
+    '00111100',
+    '01111110',
+    '11111111',
+    '11111111',
+  ],
+  arch: [
+    '01111110',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11100111',
+    '11100111',
+    '11100111',
+  ],
+  twin: [
+    '11100111',
+    '11100111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11100111',
+    '11100111',
+  ],
+  crown: [
+    '11011011',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '01111110',
+    '01111110',
+  ],
+  heart: [
+    '01100110',
+    '11111111',
+    '11111111',
+    '11111111',
+    '11111111',
+    '01111110',
+    '00111100',
+    '00011000',
+  ],
+};
+
+const LEVEL_SHAPE_ROTATION: BoardShapeId[] = [
+  'classic',
+  'octagon',
+  'diamond',
+  'donut',
+  'cross',
+  'heart',
+  'hourglass',
+  'arch',
+  'twin',
+  'crown',
+];
+
+const MILESTONE_SHAPES: BoardShapeId[] = [
+  'crown',
+  'diamond',
+  'heart',
+  'cross',
+  'octagon',
+  'donut',
+  'arch',
+  'twin',
+];
+
+function getBoardShapeForLevel(level: number, groupIdx: number, milestone: boolean): BoardShapeId {
+  if (level === 1) return 'classic';
+  if (level === 2) return 'octagon';
+  if (level === 3) return 'diamond';
+  if (level === 4) return 'donut';
+  if (level === 5) return 'cross';
+  if (level === 6) return 'heart';
+  if (level === 7) return 'hourglass';
+  if (level === 8) return 'arch';
+  if (level === 9) return 'twin';
+  if (level === 10) return 'crown';
+  if (milestone) {
+    return MILESTONE_SHAPES[groupIdx % MILESTONE_SHAPES.length];
+  }
+  return LEVEL_SHAPE_ROTATION[(level - 1 + groupIdx * 3) % LEVEL_SHAPE_ROTATION.length];
+}
+
+export function buildBoardMask(shape: BoardShapeId): boolean[][] {
+  const rows = BOARD_SHAPES[shape];
+  return Array.from({ length: BOARD_SIZE }, (_, r) =>
+    Array.from({ length: BOARD_SIZE }, (_, c) => rows[r]?.[c] === '1'),
+  );
+}
+
+function applyMaskToIce(iceMap: number[][], mask: boolean[][]): number[][] {
+  return Array.from({ length: BOARD_SIZE }, (_, r) =>
+    Array.from({ length: BOARD_SIZE }, (_, c) => (mask[r][c] ? iceMap[r][c] : 0)),
+  );
+}
 
 function emptyIce(): number[][] {
   return Array.from({ length: BOARD_SIZE }, () =>
@@ -295,8 +453,10 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
   const groupIdx = getGroupIndex(level);
   const posInGroup = ((level - 1) % GROUP_SIZE) + 1;
 
-  // Hand-tuned welcoming opening levels (very easy & fun)
+  // Hand-tuned welcoming opening levels (very easy & fun) with immediate shape variety
   if (level === 1) {
+    const shape: BoardShapeId = 'classic';
+    const boardMask = buildBoardMask(shape);
     return {
       level: 1,
       title: 'Primeiro Corte',
@@ -308,11 +468,15 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
         { type: 'color', color: 'esmeralda', target: 10 },
       ],
       iceMap: emptyIce(),
+      boardMask,
+      shape,
       isMilestone: false,
     };
   }
   if (level === 2) {
-    const iceMap = rectIce(3, 3, 4, 4, 1);
+    const shape: BoardShapeId = 'octagon';
+    const boardMask = buildBoardMask(shape);
+    const iceMap = applyMaskToIce(rectIce(3, 3, 4, 4, 1), boardMask);
     return {
       level: 2,
       title: 'Vitral Central',
@@ -321,10 +485,14 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
       starThresholds: [1000, 1850, 2800],
       objectives: [{ type: 'ice', target: countIce(iceMap) }],
       iceMap,
+      boardMask,
+      shape,
       isMilestone: false,
     };
   }
   if (level === 3) {
+    const shape: BoardShapeId = 'diamond';
+    const boardMask = buildBoardMask(shape);
     return {
       level: 3,
       title: 'Trama Dourada',
@@ -336,6 +504,8 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
         { type: 'color', color: 'safira', target: 12 },
       ],
       iceMap: emptyIce(),
+      boardMask,
+      shape,
       isMilestone: false,
     };
   }
@@ -412,14 +582,17 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
     ],
   ];
 
+  const shape = getBoardShapeForLevel(level, groupIdx, milestone);
+  const boardMask = buildBoardMask(shape);
   const tierPatterns = patternsByTier[tier];
-  const iceMap = milestone
+  const rawIceMap = milestone
     ? tier === 0
       ? smallDiamondIce()
       : tier === 1
         ? frameSingleIce()
         : crownMilestoneIce()
     : tierPatterns[(level * 3 + groupIdx * 2) % tierPatterns.length]();
+  const iceMap = applyMaskToIce(rawIceMap, boardMask);
 
   const iceCount = countIce(iceMap);
 
@@ -534,6 +707,8 @@ export function getLevelConfig(rawLevel: number): LevelConfig {
     ],
     objectives,
     iceMap,
+    boardMask,
+    shape,
     isMilestone: milestone,
   };
 }
