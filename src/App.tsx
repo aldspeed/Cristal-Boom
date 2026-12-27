@@ -1592,6 +1592,8 @@ export default function App() {
         <ExitConfirmModal
           lives={Math.min(MAX_LIVES, progress.lives)}
           actionLabel={exitConfirm.target === 'restart' ? 'reiniciar' : 'sair'}
+          mascot={activeMascot}
+          effectsEnabled={progress.effectsEnabled}
           onStay={() => setExitConfirm(null)}
           onConfirmLeave={handleConfirmLeave}
         />
@@ -1601,6 +1603,8 @@ export default function App() {
         <NoLivesModal
           lives={progress.lives}
           msToNext={msToNextLife}
+          mascot={activeMascot}
+          effectsEnabled={progress.effectsEnabled}
           onClose={() => setLivesModalOpen(false)}
         />
       )}
