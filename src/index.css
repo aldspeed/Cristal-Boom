@@ -199,23 +199,23 @@
 }
 
 .anim-gem-pop {
-  animation: gem-pop 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: gem-pop 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .anim-gem-spawn {
-  animation: gem-spawn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gem-spawn 195ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .anim-gem-drop {
-  animation: gem-drop var(--drop-duration, 280ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gem-drop var(--drop-duration, 195ms) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .anim-gem-hint {
-  animation: gem-hint 1.25s ease-in-out infinite;
+  animation: gem-hint 1.2s ease-in-out infinite;
 }
 
 .anim-gem-selected {
-  animation: gem-selected 0.9s ease-in-out infinite;
+  animation: gem-selected 0.85s ease-in-out infinite;
 }
 
 .anim-prisma-spin {
@@ -227,23 +227,31 @@
 }
 
 .anim-float-up {
-  animation: float-up 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: float-up 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .anim-board-shake {
-  animation: board-shake 220ms ease-out;
+  animation: board-shake 200ms ease-out;
 }
 
 .anim-invalid-wiggle {
-  animation: invalid-wiggle 240ms ease-in-out;
+  animation: invalid-wiggle 180ms ease-in-out;
 }
 
 .anim-star-pop {
-  animation: star-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: star-pop 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .anim-banner-in {
-  animation: banner-in 1250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: banner-in 1150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.board-touch-surface {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Joyful rainbow-sky candy crystal board & glossy frosted storybook surfaces */

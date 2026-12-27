@@ -61,9 +61,11 @@ export function GameBoard({
   onSwipe,
 }: BoardProps) {
   const dragStartRef = useRef<{
+    pointerId: number;
     coord: CellCoord;
     x: number;
     y: number;
+    threshold: number;
     triggered: boolean;
   } | null>(null);
 
@@ -71,25 +73,44 @@ export function GameBoard({
     e: ReactPointerEvent<HTMLButtonElement>,
     coord: CellCoord,
   ) => {
-    if (isBusy) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    // Ignore secondary simultaneous touches while already tracking one finger
+    if (dragStartRef.current && dragStartRef.current.pointerId !== e.pointerId) {
+      return;
+    }
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore capture errors on browsers that disallow synthetic capture
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    // Proportional swipe threshold so short crisp thumb flicks always register immediately
+    const threshold = Math.max(12, Math.min(18, rect.width * 0.28));
     dragStartRef.current = {
+      pointerId: e.pointerId,
       coord,
       x: e.clientX,
       y: e.clientY,
+      threshold,
       triggered: false,
     };
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const start = dragStartRef.current;
-    if (!start || start.triggered || isBusy || hammerActive) return;
+    if (
+      !start ||
+      start.pointerId !== e.pointerId ||
+      start.triggered ||
+      hammerActive
+    ) {
+      return;
+    }
 
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
-    const threshold = 22;
 
-    if (Math.abs(dx) >= threshold || Math.abs(dy) >= threshold) {
+    if (Math.abs(dx) >= start.threshold || Math.abs(dy) >= start.threshold) {
       start.triggered = true;
       let targetRow = start.coord.row;
       let targetCol = start.coord.col;
@@ -110,11 +131,28 @@ export function GameBoard({
     }
   };
 
-  const handlePointerUp = (coord: CellCoord) => {
+  const handlePointerUp = (
+    e: ReactPointerEvent<HTMLButtonElement>,
+    coord: CellCoord,
+  ) => {
     const start = dragStartRef.current;
+    if (!start || start.pointerId !== e.pointerId) return;
     dragStartRef.current = null;
-    if (!start || start.triggered || isBusy) return;
+    try {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore
+    }
+    if (start.triggered) return;
+    // Allow quick taps to reach App.tsx (executes immediately or buffers during cascades)
+    void isBusy;
     onCellTap(coord);
+  };
+
+  const handlePointerCancel = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragStartRef.current?.pointerId === e.pointerId) {
+      dragStartRef.current = null;
+    }
   };
 
   const isSwapTarget = (r: number, c: number) => {
@@ -233,7 +271,7 @@ export function GameBoard({
 
       <div
         style={{ contain: 'layout paint' }}
-        className={`${
+        className={`board-touch-surface ${
           hasCutouts ? 'lapidary-well-shaped' : 'lapidary-well'
         } relative grid h-full w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[18px] p-1 sm:p-1.5 ${
           hasCutouts ? 'gap-[3px]' : 'gap-[2px]'
@@ -285,14 +323,14 @@ export function GameBoard({
             if (swapDelta) {
               wrapperStyle.transform = `translate3d(${swapDelta.dx}%, ${swapDelta.dy}%, 0)`;
               wrapperStyle.transition = swapAnim?.invalid
-                ? 'transform 160ms cubic-bezier(0.36, 0.07, 0.19, 0.97)'
-                : 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1)';
+                ? 'transform 125ms cubic-bezier(0.36, 0.07, 0.19, 0.97)'
+                : 'transform 115ms cubic-bezier(0.22, 1, 0.36, 1)';
               wrapperStyle.zIndex = 20;
             } else if (tile && tile.dropRows > 0) {
               wrapperStyle['--drop-offset'] = `-${tile.dropRows * 100}%`;
               wrapperStyle['--drop-duration'] = `${Math.min(
-                360,
-                190 + tile.dropRows * 38,
+                245,
+                125 + tile.dropRows * 24,
               )}ms`;
             } else if (isIdleShimmer) {
               wrapperStyle.animationDelay = `${((r * 11 + c * 7) % 19) * 0.32}s`;
@@ -303,6 +341,8 @@ export function GameBoard({
                 key={k}
                 type="button"
                 role="gridcell"
+                draggable={false}
+                onContextMenu={(e) => e.preventDefault()}
                 aria-label={
                   tile
                     ? `${tile.color}${
@@ -313,11 +353,9 @@ export function GameBoard({
                 aria-selected={isSelected}
                 onPointerDown={(e) => handlePointerDown(e, { row: r, col: c })}
                 onPointerMove={handlePointerMove}
-                onPointerUp={() => handlePointerUp({ row: r, col: c })}
-                onPointerCancel={() => {
-                  dragStartRef.current = null;
-                }}
-                className={`relative flex items-center justify-center rounded-[12px] transition-colors duration-150 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
+                onPointerUp={(e) => handlePointerUp(e, { row: r, col: c })}
+                onPointerCancel={handlePointerCancel}
+                className={`board-touch-surface relative flex items-center justify-center rounded-[12px] transition-colors duration-100 focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FEF08A] ${
                   hasCutouts
                     ? isEven
                       ? 'gem-cell-shaped-even'
@@ -358,7 +396,7 @@ export function GameBoard({
                   <span
                     key={tile.id}
                     style={wrapperStyle}
-                    className={`relative z-10 flex items-center justify-center ${
+                    className={`pointer-events-none relative z-10 flex items-center justify-center ${
                       cell.ice > 0 ? 'h-[80%] w-[80%]' : 'h-[88%] w-[88%]'
                     } ${
                       isClearing

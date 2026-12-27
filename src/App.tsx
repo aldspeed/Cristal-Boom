@@ -173,10 +173,48 @@ export default function App() {
   const syncTimerRef = useRef<number | null>(null);
   const hydratedUidRef = useRef<string | null>(null);
   const progressRef = useRef<SavedProgress>(progress);
+  const boardRef = useRef<Board>(board);
+  const isBusyRef = useRef<boolean>(isBusy);
+  const gameStateRef = useRef<GameState>(gameState);
+  const activeToolRef = useRef<'none' | 'hand' | 'hammer'>(activeTool);
+  const selectedRef = useRef<CellCoord | null>(selected);
+  const movesLeftRef = useRef<number>(movesLeft);
+  const scoreRef = useRef<number>(score);
+  const objectivesRef = useRef<ObjectiveProgress[]>(objectives);
+  const queuedActionRef = useRef<
+    | { kind: 'swap'; from: CellCoord; to: CellCoord; freeHandSwap: boolean }
+    | { kind: 'tap'; coord: CellCoord }
+    | null
+  >(null);
+  const flushQueueRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     progressRef.current = progress;
   }, [progress]);
+  useEffect(() => {
+    boardRef.current = board;
+  }, [board]);
+  useEffect(() => {
+    isBusyRef.current = isBusy;
+  }, [isBusy]);
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
+  useEffect(() => {
+    activeToolRef.current = activeTool;
+  }, [activeTool]);
+  useEffect(() => {
+    selectedRef.current = selected;
+  }, [selected]);
+  useEffect(() => {
+    movesLeftRef.current = movesLeft;
+  }, [movesLeft]);
+  useEffect(() => {
+    scoreRef.current = score;
+  }, [score]);
+  useEffect(() => {
+    objectivesRef.current = objectives;
+  }, [objectives]);
 
   // Listen to Firebase Auth state & merge local + cloud progress on sign-in
   useEffect(() => {
@@ -431,12 +469,14 @@ export default function App() {
   const openLevelMap = useCallback(
     (focusLevel?: number) => {
       runTokenRef.current += 1;
+      queuedActionRef.current = null;
       clearTimers();
       effectsRef.current?.clear();
       setActiveTool('none');
       setSelected(null);
       setHint(null);
       setIsBusy(false);
+      isBusyRef.current = false;
       setMapGroup(getGroupIndex(focusLevel ?? progress.maxUnlockedLevel));
       setGameState('LEVEL_MAP');
     },
@@ -446,21 +486,30 @@ export default function App() {
   const startLevel = useCallback(
     (targetLevel: number) => {
       runTokenRef.current += 1;
+      queuedActionRef.current = null;
       clearTimers();
       effectsRef.current?.clear();
 
       const nextCfg = getLevelConfig(targetLevel);
+      const initialBoard = createInitialBoard(nextCfg);
+      const initialObjs = buildObjectives(nextCfg);
       setLevelNum(targetLevel);
       setMapGroup(getGroupIndex(targetLevel));
-      setBoard(createInitialBoard(nextCfg));
+      boardRef.current = initialBoard;
+      setBoard(initialBoard);
+      movesLeftRef.current = nextCfg.moves;
       setMovesLeft(nextCfg.moves);
+      scoreRef.current = 0;
       setScore(0);
       setMovesBonus(0);
       setIsNewRecord(false);
       setEarnedMilestone(null);
-      setObjectives(buildObjectives(nextCfg));
+      objectivesRef.current = initialObjs;
+      setObjectives(initialObjs);
       setCombo(0);
+      activeToolRef.current = 'none';
       setActiveTool('none');
+      selectedRef.current = null;
       setSelected(null);
       setHint(null);
       setClearingKeys(new Set());
@@ -469,7 +518,9 @@ export default function App() {
       setBannerText(null);
       setBombDropCoord(null);
       setShake(false);
+      isBusyRef.current = false;
       setIsBusy(false);
+      gameStateRef.current = 'PLAYING';
       setGameState('PLAYING');
     },
     [clearTimers],
@@ -646,83 +697,123 @@ export default function App() {
           res.iceBroken,
           currScore,
         );
+        scoreRef.current = currScore;
+        objectivesRef.current = currObjs;
         setScore(currScore);
         setObjectives(currObjs);
 
-        await wait(245);
+        await wait(185);
         if (runTokenRef.current !== token) return;
 
         setClearingKeys(new Set());
         const dropped = applyGravityAndRefill(res.boardAfterClear, config.colorCount);
         currBoard = dropped;
+        boardRef.current = dropped;
         setBoard(dropped);
 
-        await wait(270);
+        let maxDrop = 1;
+        for (let r = 0; r < dropped.length; r++) {
+          for (let c = 0; c < dropped[r].length; c++) {
+            const d = dropped[r][c].tile?.dropRows ?? 0;
+            if (d > maxDrop) maxDrop = d;
+          }
+        }
+        await wait(Math.min(235, 118 + maxDrop * 22));
         if (runTokenRef.current !== token) return;
       }
 
       if (!findBestMove(currBoard, currObjs)) {
+        queuedActionRef.current = null;
         showBanner('Embaralhando...');
         sound.playShuffle();
-        await wait(450);
+        await wait(300);
         if (runTokenRef.current !== token) return;
         const reshuffled = shuffleBoard(currBoard, config.colorCount);
         currBoard = reshuffled;
+        boardRef.current = reshuffled;
         setBoard(reshuffled);
-        await wait(280);
+        await wait(180);
         if (runTokenRef.current !== token) return;
       }
 
       setCombo(0);
-      setIsBusy(false);
-
       if (areObjectivesDone(currObjs)) {
+        queuedActionRef.current = null;
+        isBusyRef.current = true;
         setIsBusy(true);
         await finishVictory(token, currScore, remainingMoves, config);
         return;
       }
       if (remainingMoves <= 0) {
+        queuedActionRef.current = null;
+        isBusyRef.current = false;
+        setIsBusy(false);
         finishDefeat(currScore);
+        return;
       }
+
+      isBusyRef.current = false;
+      setIsBusy(false);
+      // Immediately execute any touch/swipe the player made just as the cascade ended
+      flushQueueRef.current();
     },
     [config, finishDefeat, finishVictory, pushFloating, showBanner, triggerShake, wait],
   );
 
   const attemptSwap = useCallback(
     async (from: CellCoord, to: CellCoord, freeHandSwap = false) => {
-      if (isBusy || gameState !== 'PLAYING') return;
+      if (gameStateRef.current !== 'PLAYING') return;
       if (!areAdjacent(from, to)) return;
-      if (board[from.row]?.[from.col]?.disabled || board[to.row]?.[to.col]?.disabled) return;
+      if (isBusyRef.current) {
+        // Buffer the player's swap so rapid play never feels dropped
+        queuedActionRef.current = { kind: 'swap', from, to, freeHandSwap };
+        return;
+      }
+      const liveBoard = boardRef.current;
+      if (
+        liveBoard[from.row]?.[from.col]?.disabled ||
+        liveBoard[to.row]?.[to.col]?.disabled
+      ) {
+        return;
+      }
 
       sound.unlock();
+      queuedActionRef.current = null;
       setHint(null);
+      selectedRef.current = null;
       setSelected(null);
+      isBusyRef.current = true;
       setIsBusy(true);
 
       const token = ++runTokenRef.current;
+      const liveScore = scoreRef.current;
+      const liveObjs = objectivesRef.current;
+      const liveMoves = movesLeftRef.current;
 
       sound.playSwap();
       setSwapAnim({ from, to, invalid: false });
-      await wait(165);
+      await wait(115);
       if (runTokenRef.current !== token) return;
 
-      const swapped = swapCells(board, from, to);
+      const swapped = swapCells(liveBoard, from, to);
 
       // Mãozinha: always succeeds even with no match, costs 1 hand booster and 0 moves!
       if (freeHandSwap) {
         spendBooster('hand', 1);
+        activeToolRef.current = 'none';
         setActiveTool('none');
         setSwapAnim(null);
+        boardRef.current = swapped;
         setBoard(swapped);
         const specialRes = resolveSpecialSwap(swapped, from, to, 1);
         if (specialRes) {
-          await runCascadeLoop(token, swapped, specialRes, 1, score, objectives, movesLeft);
+          await runCascadeLoop(token, swapped, specialRes, 1, liveScore, liveObjs, liveMoves);
           return;
         }
         const groups = findMatchGroups(swapped);
         if (groups.length > 0) {
           const firstRes = resolveMatches(swapped, groups, 1, [from, to]);
-          await runCascadeLoop(token, swapped, firstRes, 1, score, objectives, movesLeft);
+          await runCascadeLoop(token, swapped, firstRes, 1, liveScore, liveObjs, liveMoves);
           return;
         }
         pushFloating(
@@ -732,17 +823,21 @@ export default function App() {
           true,
           '#6EE7B7',
         );
+        isBusyRef.current = false;
         setIsBusy(false);
+        flushQueueRef.current();
         return;
       }
 
       const specialRes = resolveSpecialSwap(swapped, from, to, 1);
       if (specialRes) {
         setSwapAnim(null);
+        boardRef.current = swapped;
         setBoard(swapped);
-        const nextMoves = Math.max(0, movesLeft - 1);
+        const nextMoves = Math.max(0, liveMoves - 1);
+        movesLeftRef.current = nextMoves;
         setMovesLeft(nextMoves);
-        await runCascadeLoop(token, swapped, specialRes, 1, score, objectives, nextMoves);
+        await runCascadeLoop(token, swapped, specialRes, 1, liveScore, liveObjs, nextMoves);
         return;
       }
 
@@ -750,96 +845,123 @@ export default function App() {
       if (groups.length === 0) {
         sound.playInvalid();
         setSwapAnim({ from, to, invalid: true });
-        await wait(180);
+        await wait(130);
         if (runTokenRef.current !== token) return;
         setSwapAnim(null);
+        isBusyRef.current = false;
         setIsBusy(false);
+        flushQueueRef.current();
         return;
       }
 
       setSwapAnim(null);
+      boardRef.current = swapped;
       setBoard(swapped);
-      const nextMoves = Math.max(0, movesLeft - 1);
+      const nextMoves = Math.max(0, liveMoves - 1);
+      movesLeftRef.current = nextMoves;
       setMovesLeft(nextMoves);
 
       const firstRes = resolveMatches(swapped, groups, 1, [from, to]);
-      await runCascadeLoop(token, swapped, firstRes, 1, score, objectives, nextMoves);
+      await runCascadeLoop(token, swapped, firstRes, 1, liveScore, liveObjs, nextMoves);
     },
-    [
-      board,
-      gameState,
-      isBusy,
-      movesLeft,
-      objectives,
-      pushFloating,
-      runCascadeLoop,
-      score,
-      spendBooster,
-      wait,
-    ],
+    [pushFloating, runCascadeLoop, spendBooster, wait],
   );
 
   const handleHammerCell = useCallback(
     async (coord: CellCoord) => {
-      if (isBusy || progress.inventory.hammer <= 0) return;
-      if (board[coord.row]?.[coord.col]?.disabled) return;
+      if (isBusyRef.current || progressRef.current.inventory.hammer <= 0) return;
+      const liveBoard = boardRef.current;
+      if (liveBoard[coord.row]?.[coord.col]?.disabled) return;
       sound.unlock();
+      queuedActionRef.current = null;
+      activeToolRef.current = 'none';
       setActiveTool('none');
       setHint(null);
+      selectedRef.current = null;
       setSelected(null);
+      isBusyRef.current = true;
       setIsBusy(true);
       spendBooster('hammer', 1);
 
       sound.playHammer();
       const token = ++runTokenRef.current;
-      const res = resolveHammerHit(board, coord);
-      await runCascadeLoop(token, board, res, 1, score, objectives, movesLeft);
+      const res = resolveHammerHit(liveBoard, coord);
+      await runCascadeLoop(
+        token,
+        liveBoard,
+        res,
+        1,
+        scoreRef.current,
+        objectivesRef.current,
+        movesLeftRef.current,
+      );
     },
-    [
-      board,
-      isBusy,
-      movesLeft,
-      objectives,
-      progress.inventory.hammer,
-      runCascadeLoop,
-      score,
-      spendBooster,
-    ],
+    [runCascadeLoop, spendBooster],
   );
 
   const handleCellTap = useCallback(
     (coord: CellCoord) => {
-      if (isBusy || gameState !== 'PLAYING') return;
-      if (board[coord.row]?.[coord.col]?.disabled) return;
+      if (gameStateRef.current !== 'PLAYING') return;
+      const liveBoard = boardRef.current;
+      if (liveBoard[coord.row]?.[coord.col]?.disabled) return;
       sound.unlock();
 
-      if (activeTool === 'hammer') {
+      if (isBusyRef.current) {
+        // Buffer tap while board finishes settling so the player never loses a tap
+        if (activeToolRef.current === 'none') {
+          queuedActionRef.current = { kind: 'tap', coord };
+        }
+        return;
+      }
+
+      if (activeToolRef.current === 'hammer') {
         void handleHammerCell(coord);
         return;
       }
 
-      const isHandMode = activeTool === 'hand';
+      const isHandMode = activeToolRef.current === 'hand';
+      const currSelected = selectedRef.current;
 
-      if (!selected) {
+      if (!currSelected) {
         sound.playSelect();
+        selectedRef.current = coord;
         setSelected(coord);
         return;
       }
 
-      if (selected.row === coord.row && selected.col === coord.col) {
+      if (currSelected.row === coord.row && currSelected.col === coord.col) {
+        selectedRef.current = null;
         setSelected(null);
         return;
       }
 
-      if (areAdjacent(selected, coord)) {
-        void attemptSwap(selected, coord, isHandMode);
+      if (areAdjacent(currSelected, coord)) {
+        void attemptSwap(currSelected, coord, isHandMode);
       } else {
         sound.playSelect();
+        selectedRef.current = coord;
         setSelected(coord);
       }
     },
-    [activeTool, attemptSwap, gameState, handleHammerCell, isBusy, selected],
+    [attemptSwap, handleHammerCell],
   );
+
+  useEffect(() => {
+    flushQueueRef.current = () => {
+      const next = queuedActionRef.current;
+      if (!next) return;
+      queuedActionRef.current = null;
+      if (isBusyRef.current || gameStateRef.current !== 'PLAYING') return;
+      window.requestAnimationFrame(() => {
+        if (isBusyRef.current || gameStateRef.current !== 'PLAYING') return;
+        if (next.kind === 'swap') {
+          void attemptSwap(next.from, next.to, next.freeHandSwap);
+        } else {
+          handleCellTap(next.coord);
+        }
+      });
+    };
+  }, [attemptSwap, handleCellTap]);
 
   const handleUseBooster = useCallback(
     async (key: BoosterKey) => {
@@ -894,22 +1016,32 @@ export default function App() {
       }
 
       if (key === 'shuffle') {
+        queuedActionRef.current = null;
+        isBusyRef.current = true;
         setIsBusy(true);
         setHint(null);
         spendBooster('shuffle', 1);
         const token = ++runTokenRef.current;
         sound.playShuffle();
         showBanner('Tabuleiro embaralhado');
-        await wait(240);
+        await wait(190);
         if (runTokenRef.current !== token) return;
-        setBoard((prev) => shuffleBoard(prev, config.colorCount));
-        await wait(260);
+        setBoard((prev) => {
+          const next = shuffleBoard(prev, config.colorCount);
+          boardRef.current = next;
+          return next;
+        });
+        await wait(190);
         if (runTokenRef.current !== token) return;
+        isBusyRef.current = false;
         setIsBusy(false);
+        flushQueueRef.current();
         return;
       }
 
       if (key === 'bomb') {
+        queuedActionRef.current = null;
+        isBusyRef.current = true;
         setIsBusy(true);
         setHint(null);
         spendBooster('bomb', 1);
@@ -917,7 +1049,7 @@ export default function App() {
         const { target, result } = resolveRandomBomb(board);
         sound.playSelect();
         setBombDropCoord(target);
-        await wait(380);
+        await wait(240);
         if (runTokenRef.current !== token) {
           setBombDropCoord(null);
           return;
@@ -928,6 +1060,8 @@ export default function App() {
       }
 
       if (key === 'prism') {
+        queuedActionRef.current = null;
+        isBusyRef.current = true;
         setIsBusy(true);
         setHint(null);
         spendBooster('prism', 1);
