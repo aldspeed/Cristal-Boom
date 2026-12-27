@@ -1,5 +1,15 @@
-import { Gift, Map as MapIcon, PlusCircle, RotateCcw, Star } from 'lucide-react';
-import { BoosterKey, Boosters, CharacterId } from '../game/types';
+import {
+  Clock,
+  Gift,
+  Heart,
+  HeartCrack,
+  Map as MapIcon,
+  PlusCircle,
+  RotateCcw,
+  Star,
+} from 'lucide-react';
+import { formatRegenCountdown } from '../game/lives';
+import { BoosterKey, Boosters, CharacterId, MAX_LIVES } from '../game/types';
 import { BONUS_META, BONUS_ORDER, BonusIcon } from './BonusIcons';
 import { WorldCharacter } from './WorldMascots';
 
@@ -270,6 +280,137 @@ export function GameOverModal({
             Caminho de fases
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+interface ExitConfirmModalProps {
+  lives: number;
+  actionLabel?: 'sair' | 'reiniciar';
+  onStay: () => void;
+  onConfirmLeave: () => void;
+}
+
+export function ExitConfirmModal({
+  lives,
+  actionLabel = 'sair',
+  onStay,
+  onConfirmLeave,
+}: ExitConfirmModalProps) {
+  const afterLives = Math.max(0, lives - 1);
+  const isLastLife = lives <= 1;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/62 p-4 backdrop-blur-[6px]">
+      <div className="game-panel w-full max-w-[368px] rounded-[26px] p-6 text-center backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#FDA4AF]/70 bg-[#881337]/65 shadow-[0_8px_22px_rgba(225,29,72,0.35)]">
+          <HeartCrack className="h-7 w-7 text-[#FDA4AF]" />
+        </div>
+
+        <h2 className="font-display mt-3 text-2xl font-semibold text-white">
+          {actionLabel === 'reiniciar' ? 'Reiniciar fase?' : 'Sair da fase?'}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-[#E0F2FE]">
+          Se {actionLabel === 'reiniciar' ? 'reiniciar' : 'sair'} agora, você{' '}
+          <span className="font-bold text-[#FECDD3]">perderá 1 vida</span>.
+        </p>
+
+        <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/25 px-4 py-1.5 text-sm font-bold text-white">
+          <Heart className="h-4 w-4 fill-[#FB7185] text-[#FECDD3]" />
+          <span className="font-mono-num">
+            {lives} → {afterLives}
+          </span>
+        </div>
+
+        {isLastLife && (
+          <p className="mt-2.5 text-xs font-medium text-[#FEF08A]">
+            Atenção: esta é sua última vida! Uma nova vida leva 20 min para repor.
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-col gap-2.5">
+          <button
+            type="button"
+            onClick={onStay}
+            className="brass-btn w-full rounded-[12px] py-3 text-sm font-bold whitespace-nowrap"
+          >
+            Permanecer
+          </button>
+          <button
+            type="button"
+            onClick={onConfirmLeave}
+            className="w-full rounded-[12px] border border-[#FDA4AF]/55 bg-[#E11D48]/30 py-3 text-sm font-semibold text-[#FFE4E6] transition-colors hover:bg-[#E11D48]/45 whitespace-nowrap"
+          >
+            {actionLabel === 'reiniciar' ? 'Reiniciar mesmo assim' : 'Sair mesmo assim'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface NoLivesModalProps {
+  lives: number;
+  msToNext: number;
+  onClose: () => void;
+}
+
+export function NoLivesModal({
+  lives,
+  msToNext,
+  onClose,
+}: NoLivesModalProps) {
+  const isEmpty = lives <= 0;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/62 p-4 backdrop-blur-[6px]">
+      <div className="game-panel w-full max-w-[368px] rounded-[26px] p-6 text-center backdrop-blur-md">
+        <div
+          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 shadow-lg ${
+            isEmpty
+              ? 'border-[#FDA4AF]/75 bg-[#881337]/70'
+              : 'border-[#6EE7B7]/80 bg-[#065F46]/70'
+          }`}
+        >
+          {isEmpty ? (
+            <HeartCrack className="h-7 w-7 text-[#FDA4AF]" />
+          ) : (
+            <Heart className="h-7 w-7 fill-[#FB7185] text-white" />
+          )}
+        </div>
+
+        <h2 className="font-display mt-3 text-2xl font-semibold text-white">
+          {isEmpty ? 'Sem vidas!' : `${lives} / ${MAX_LIVES} vidas`}
+        </h2>
+
+        <p className="mt-2 text-sm leading-relaxed text-[#E0F2FE]">
+          {isEmpty
+            ? 'Suas vidas acabaram. Uma nova vida é reposta a cada 20 minutos.'
+            : lives >= MAX_LIVES
+              ? 'Suas vidas estão cheias! Bom jogo.'
+              : 'Cada vida perdida é reposta automaticamente a cada 20 minutos.'}
+        </p>
+
+        {lives < MAX_LIVES && (
+          <div className="mt-4 flex flex-col items-center rounded-[16px] border border-white/20 bg-black/28 px-4 py-3">
+            <span className="flex items-center gap-1.5 text-xs font-medium text-[#BAE6FD]">
+              <Clock className="h-3.5 w-3.5" />
+              Próxima vida em
+            </span>
+            <span className="font-mono-num mt-1 text-3xl font-bold text-[#FEF08A]">
+              {formatRegenCountdown(msToNext)}
+            </span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="brass-btn mt-6 w-full rounded-[12px] py-3 text-sm font-bold whitespace-nowrap"
+        >
+          {isEmpty ? 'Entendi' : 'Fechar'}
+        </button>
       </div>
     </div>
   );

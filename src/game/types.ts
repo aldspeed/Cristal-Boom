@@ -241,12 +241,17 @@ export const DEFAULT_BOOSTERS: Boosters = {
   prism: 0,
 };
 
+export const MAX_LIVES = 5;
+export const LIFE_REGEN_MS = 20 * 60 * 1000; // 20 minutos para repor 1 vida
+
 export interface SavedProgress {
   highScore: number;
   maxUnlockedLevel: number;
   levelStars: Record<number, number>;
   claimedMilestones: number[];
   inventory: Boosters;
+  lives: number;
+  lastLifeRegenAt: number | null;
   muted: boolean;
   musicEnabled: boolean;
   volume: number;

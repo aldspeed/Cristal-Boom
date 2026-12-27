@@ -25,8 +25,11 @@ import {
   MobileHudTop,
 } from './components/GameHud';
 import { LevelMap } from './components/LevelMap';
+import { LivesBadge } from './components/LivesBadge';
 import {
+  ExitConfirmModal,
   GameOverModal,
+  NoLivesModal,
   PauseModal,
   RoundSummaryModal,
 } from './components/Overlays';
@@ -64,6 +67,11 @@ import {
   isMilestoneLevel,
   rollMilestoneReward,
 } from './game/levels';
+import {
+  computeRegeneratedLives,
+  consumeOneLife,
+  refundOneLife,
+} from './game/lives';
 import { sound } from './game/sound';
 import { loadProgress, saveProgress } from './game/storage';
 import {
@@ -74,6 +82,7 @@ import {
   FloatingText,
   GameState,
   LevelConfig,
+  MAX_LIVES,
   MilestoneRewardResult,
   MoveHint,
   ObjectiveProgress,
@@ -164,6 +173,17 @@ export default function App() {
   const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'saved' | 'error'>('idle');
   const [socialModal, setSocialModal] = useState<null | 'ranking' | 'account'>(null);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [msToNextLife, setMsToNextLife] = useState<number>(
+    () =>
+      computeRegeneratedLives(
+        initialProgress.lives,
+        initialProgress.lastLifeRegenAt,
+      ).msToNext,
+  );
+  const [exitConfirm, setExitConfirm] = useState<null | {
+    target: 'map' | 'restart';
+  }>(null);
+  const [livesModalOpen, setLivesModalOpen] = useState<boolean>(false);
 
   const effectsRef = useRef<EffectsCanvasHandle | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -470,6 +490,7 @@ export default function App() {
     (focusLevel?: number) => {
       runTokenRef.current += 1;
       queuedActionRef.current = null;
+      setExitConfirm(null);
       clearTimers();
       effectsRef.current?.clear();
       setActiveTool('none');
@@ -484,9 +505,29 @@ export default function App() {
   );
 
   const startLevel = useCallback(
-    (targetLevel: number) => {
+    (targetLevel: number, skipLifeCheck = false) => {
+      if (!skipLifeCheck) {
+        const regen = computeRegeneratedLives(
+          progressRef.current.lives,
+          progressRef.current.lastLifeRegenAt,
+        );
+        if (regen.changed) {
+          persist((prev) => ({
+            ...prev,
+            lives: regen.lives,
+            lastLifeRegenAt: regen.lastLifeRegenAt,
+          }));
+        }
+        setMsToNextLife(regen.msToNext);
+        if (regen.lives <= 0) {
+          setLivesModalOpen(true);
+          return false;
+        }
+      }
+
       runTokenRef.current += 1;
       queuedActionRef.current = null;
+      setExitConfirm(null);
       clearTimers();
       effectsRef.current?.clear();
 
@@ -522,9 +563,84 @@ export default function App() {
       setIsBusy(false);
       gameStateRef.current = 'PLAYING';
       setGameState('PLAYING');
+      return true;
     },
-    [clearTimers],
+    [clearTimers, persist],
   );
+
+  // Live 1-second countdown & automatic life regeneration (1 life every 20 min)
+  useEffect(() => {
+    const tick = () => {
+      const curr = progressRef.current;
+      const regen = computeRegeneratedLives(curr.lives, curr.lastLifeRegenAt);
+      setMsToNextLife(regen.msToNext);
+      if (regen.changed) {
+        persist((prev) => {
+          const next = computeRegeneratedLives(prev.lives, prev.lastLifeRegenAt);
+          if (!next.changed) return prev;
+          return {
+            ...prev,
+            lives: next.lives,
+            lastLifeRegenAt: next.lastLifeRegenAt,
+          };
+        });
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    const onVis = () => {
+      if (!document.hidden) tick();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [persist, progress.lives, progress.lastLifeRegenAt]);
+
+  // Warn browser tab close/reload during active level
+  useEffect(() => {
+    if (gameState !== 'PLAYING' && gameState !== 'PAUSED') return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [gameState]);
+
+  const requestExit = useCallback((target: 'map' | 'restart') => {
+    setExitConfirm({ target });
+  }, []);
+
+  const handleConfirmLeave = useCallback(() => {
+    const req = exitConfirm;
+    setExitConfirm(null);
+    if (!req) return;
+
+    const spent = consumeOneLife(
+      progressRef.current.lives,
+      progressRef.current.lastLifeRegenAt,
+    );
+    persist((prev) => ({
+      ...prev,
+      lives: spent.lives,
+      lastLifeRegenAt: spent.lastLifeRegenAt,
+    }));
+    const nextRegen = computeRegeneratedLives(spent.lives, spent.lastLifeRegenAt);
+    setMsToNextLife(nextRegen.msToNext);
+
+    if (req.target === 'restart') {
+      if (spent.lives > 0) {
+        startLevel(levelNum, true);
+      } else {
+        openLevelMap(levelNum);
+        setLivesModalOpen(true);
+      }
+    } else {
+      openLevelMap(levelNum);
+    }
+  }, [exitConfirm, levelNum, openLevelMap, persist, startLevel]);
 
   // Automatic idle hint after 4.5s
   useEffect(() => {
@@ -613,10 +729,15 @@ export default function App() {
 
   const finishDefeat = useCallback(
     (finalScore: number) => {
-      persist((prev) => ({
-        ...prev,
-        highScore: Math.max(prev.highScore, finalScore),
-      }));
+      persist((prev) => {
+        const spent = consumeOneLife(prev.lives, prev.lastLifeRegenAt);
+        return {
+          ...prev,
+          highScore: Math.max(prev.highScore, finalScore),
+          lives: spent.lives,
+          lastLifeRegenAt: spent.lastLifeRegenAt,
+        };
+      });
       sound.playGameOver();
       setGameState('GAME_OVER');
     },
@@ -1102,16 +1223,29 @@ export default function App() {
     }
     sound.unlock();
     sound.playSpecialCreate();
-    spendBooster('extraMoves', 1);
+    persist((prev) => {
+      const refunded = refundOneLife(prev.lives, prev.lastLifeRegenAt);
+      return {
+        ...prev,
+        inventory: {
+          ...prev.inventory,
+          extraMoves: Math.max(0, prev.inventory.extraMoves - 1),
+        },
+        lives: refunded.lives,
+        lastLifeRegenAt: refunded.lastLifeRegenAt,
+      };
+    });
+    movesLeftRef.current = 5;
     setMovesLeft(5);
+    gameStateRef.current = 'PLAYING';
     setGameState('PLAYING');
     showBanner('+5 Jogadas!');
   }, [
+    persist,
     progress.claimedMilestones,
     progress.inventory.extraMoves,
     progress.maxUnlockedLevel,
     showBanner,
-    spendBooster,
   ]);
 
   const handleToggleMute = useCallback(() => {
@@ -1159,7 +1293,11 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (settingsOpen) {
+        if (exitConfirm) {
+          setExitConfirm(null);
+        } else if (livesModalOpen) {
+          setLivesModalOpen(false);
+        } else if (settingsOpen) {
           setAuthError(null);
           setSettingsOpen(false);
         } else if (socialModal) {
@@ -1177,7 +1315,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeTool, gameState, settingsOpen, socialModal]);
+  }, [activeTool, exitConfirm, gameState, livesModalOpen, settingsOpen, socialModal]);
 
   const starsEarned = computeStars(score, config.starThresholds);
   const activeWorld = useMemo(
@@ -1273,7 +1411,7 @@ export default function App() {
       {/* Compact translucent floating corner controls (no top bar or borders) */}
       {gameState !== 'TITLE' && (
         <>
-          <div className="pointer-events-none fixed left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex items-center gap-2">
+          <div className="pointer-events-none fixed left-[max(0.75rem,env(safe-area-inset-left))] top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex items-center gap-1.5 sm:gap-2">
             {gameState === 'LEVEL_MAP' ? (
               <button
                 type="button"
@@ -1287,7 +1425,11 @@ export default function App() {
               <>
                 <button
                   type="button"
-                  onClick={() => openLevelMap(levelNum)}
+                  onClick={() =>
+                    gameState === 'PLAYING' || gameState === 'PAUSED'
+                      ? requestExit('map')
+                      : openLevelMap(levelNum)
+                  }
                   aria-label="Voltar para fases"
                   className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-white/35 bg-[#15243F]/65 text-white shadow-[0_6px_18px_rgba(0,0,0,0.28)] backdrop-blur-md transition-transform hover:scale-105 hover:bg-[#1E345A]/80 active:scale-95"
                 >
@@ -1303,6 +1445,15 @@ export default function App() {
                 </button>
               </>
             )}
+            <LivesBadge
+              lives={progress.lives}
+              msToNext={msToNextLife}
+              onClick={
+                gameState === 'LEVEL_MAP'
+                  ? () => setLivesModalOpen(true)
+                  : undefined
+              }
+            />
           </div>
 
           <div className="pointer-events-none fixed right-[max(0.75rem,env(safe-area-inset-right))] top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex items-center gap-2">
@@ -1413,8 +1564,8 @@ export default function App() {
             activeTool={activeTool}
             isBusy={isBusy || gameState !== 'PLAYING'}
             onUseBooster={(key) => void handleUseBooster(key)}
-            onRestart={() => startLevel(levelNum)}
-            onOpenMap={() => openLevelMap(levelNum)}
+            onRestart={() => requestExit('restart')}
+            onOpenMap={() => requestExit('map')}
           />
 
           <MobileBoosterBar
@@ -1429,11 +1580,28 @@ export default function App() {
       )}
 
       {/* Modals */}
-      {gameState === 'PAUSED' && (
+      {gameState === 'PAUSED' && !exitConfirm && (
         <PauseModal
           onResume={() => setGameState('PLAYING')}
-          onRestart={() => startLevel(levelNum)}
-          onMap={() => openLevelMap(levelNum)}
+          onRestart={() => requestExit('restart')}
+          onMap={() => requestExit('map')}
+        />
+      )}
+
+      {exitConfirm && (
+        <ExitConfirmModal
+          lives={Math.min(MAX_LIVES, progress.lives)}
+          actionLabel={exitConfirm.target === 'restart' ? 'reiniciar' : 'sair'}
+          onStay={() => setExitConfirm(null)}
+          onConfirmLeave={handleConfirmLeave}
+        />
+      )}
+
+      {livesModalOpen && (
+        <NoLivesModal
+          lives={progress.lives}
+          msToNext={msToNextLife}
+          onClose={() => setLivesModalOpen(false)}
         />
       )}
 

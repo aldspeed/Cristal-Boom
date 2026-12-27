@@ -1,9 +1,11 @@
 import { isBonusUnlocked } from './levels';
+import { computeRegeneratedLives } from './lives';
 import {
   BONUS_UNLOCK_ORDER,
   Boosters,
   CharacterId,
   DEFAULT_BOOSTERS,
+  MAX_LIVES,
   STARTER_BONUSES,
   SavedProgress,
 } from './types';
@@ -30,6 +32,8 @@ const DEFAULT_PROGRESS: SavedProgress = {
   levelStars: {},
   claimedMilestones: [],
   inventory: { ...DEFAULT_BOOSTERS },
+  lives: MAX_LIVES,
+  lastLifeRegenAt: null,
   muted: false,
   musicEnabled: true,
   volume: 0.8,
@@ -92,6 +96,10 @@ export function loadProgress(): SavedProgress {
       }
       window.localStorage.setItem(STARTER_FLAG_KEY, '1');
     }
+    const regen = computeRegeneratedLives(
+      typeof parsed.lives === 'number' ? parsed.lives : MAX_LIVES,
+      typeof parsed.lastLifeRegenAt === 'number' ? parsed.lastLifeRegenAt : null,
+    );
     return {
       highScore: typeof parsed.highScore === 'number' ? parsed.highScore : 0,
       maxUnlockedLevel,
@@ -101,6 +109,8 @@ export function loadProgress(): SavedProgress {
           : {},
       claimedMilestones,
       inventory,
+      lives: regen.lives,
+      lastLifeRegenAt: regen.lastLifeRegenAt,
       muted: Boolean(parsed.muted),
       musicEnabled:
         typeof parsed.musicEnabled === 'boolean' ? parsed.musicEnabled : true,

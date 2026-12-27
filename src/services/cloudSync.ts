@@ -123,6 +123,8 @@ export function mergeProgress(
     levelStars: mergedStars,
     claimedMilestones: Array.from(claimedSet).slice(0, 200),
     inventory: useCloudInv ? cloudInv : { ...local.inventory },
+    lives: local.lives,
+    lastLifeRegenAt: local.lastLifeRegenAt,
     muted: local.muted,
     musicEnabled: local.musicEnabled,
     volume: local.volume,
